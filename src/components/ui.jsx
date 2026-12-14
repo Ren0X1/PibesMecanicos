@@ -71,11 +71,12 @@ export function useConfirm() {
    Filete grueso arriba, titular en Archivo Black y metadato en
    versalitas. Sin numeración. */
 export function SectionHead({ title, sub, action, style }) {
+  /* La cabecera de cada pantalla en D1: el titular, una línea gris
+     debajo y la acción a la derecha. Sin filete encima. */
   return (
     <div style={{
       display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between',
-      gap: 12, flexWrap: 'wrap',
-      borderTop: `2px solid ${theme.rule}`, paddingTop: 11, marginBottom: 14,
+      gap: 16, flexWrap: 'wrap', marginBottom: 20, paddingTop: 10,
       ...style,
     }}>
       <div style={{ minWidth: 0 }}>

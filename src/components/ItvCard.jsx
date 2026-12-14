@@ -195,12 +195,13 @@ export default function ItvCard({ carId, itvRecords, onReload, onToast, isMobile
     <>
       <div style={{
         ...css.card, marginBottom: dense ? 0 : 16, padding: isMobile ? 14 : 18,
-        border: isAlert ? `1px solid ${itvStatus.color}40` : `1px solid ${theme.border}`,
-        background: isAlert ? `${itvStatus.color}08` : theme.card,
+        /* En D1 la tarjeta no se tiñe: el aviso lo dice la pastilla. */
+        border: `1px solid ${theme.border}`,
+        background: theme.card,
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: isMobile ? 'flex-start' : 'center', gap: 12, flexDirection: isMobile ? 'column' : 'row' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ background: `${itvStatus.color}18`, padding: 10, display: 'flex' }}>
+            <div style={{ background: theme.raised, color: itvStatus.color, padding: 9, display: 'flex', borderRadius: 8 }}>
               <StatusIcon size={22} color={itvStatus.color} />
             </div>
             <div>

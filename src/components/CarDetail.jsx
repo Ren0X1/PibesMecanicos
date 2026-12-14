@@ -1,11 +1,13 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import {
   Wrench, Edit2, Trash2, ChevronLeft, ChevronDown, Calendar,
   Fuel, Settings, TrendingUp, Save, Car, Bike,
   Plus, Package, ExternalLink, FileDown, Euro, CheckSquare, FileText, FileSpreadsheet,
   Link2, Hammer
 } from 'lucide-react'
-import { theme, css } from '../lib/theme.js'
+import { theme, css, MOTION } from '../lib/theme.js'
+import * as m from 'motion/react-m'
+import { Roll, Crece, Pliega } from './Motion.jsx'
 import { useIsMobile } from '../lib/useIsMobile.js'
 import {
   updateCar, getMaintenanceRecords, upsertMaintenanceRecord,
@@ -34,77 +36,35 @@ import { exportCarExcel } from '../lib/excelExport.js'
 
 const today = new Date().toISOString().split('T')[0]
 
-/* ── Tab Bar ── */
+/* ── Pestañas ──
+   Una sola fila con un filete en tinta bajo la elegida, que viaja de
+   una a otra en vez de saltar (layoutId). En el móvil la fila se
+   desliza de lado. */
 function TabBar({ tabs, active, onChange, isMobile }) {
-  /* Una sola fila, con el filete del acento bajo la elegida, que es
-     como Acero marca lo seleccionado. En el móvil la fila se desliza
-     de lado: antes eran tres filas de botones que empujaban la lista
-     media pantalla hacia abajo. Desde la sexta pestaña, en ancho, se
-     aprieta el botón en vez de cortar la palabra. */
-  /* En ordenador, las pestañas del garaje: versalita, sobre una
-     banda del fondo, la elegida en el acento y sobre la tarjeta, y
-     pegadas al panel de debajo, que hace de cuerpo. */
-  if (!isMobile) {
-    return (
-      <div style={{
-        display: 'flex', background: theme.bg, overflowX: 'auto', scrollbarWidth: 'none',
-        border: `1px solid ${theme.border}`, borderBottom: 'none',
-      }}>
-        {tabs.map(x => {
-          const on = active === x.id
-          return (
-            <button key={x.id} onClick={() => onChange(x.id)} aria-current={on ? 'page' : undefined} style={{
-              display: 'flex', alignItems: 'center', gap: 6, padding: '10px 14px',
-              background: on ? theme.card : 'transparent', border: 'none',
-              borderBottom: `2px solid ${on ? theme.accent : 'transparent'}`,
-              cursor: 'pointer',
-              ...css.lbl, color: on ? theme.accent : theme.muted,
-              whiteSpace: 'nowrap', transition: 'color .15s',
-            }}>
-              {x.icon} {x.label}
-              {x.badge && (
-                <span style={{
-                  background: theme.accent, color: theme.accentInk, fontSize: 10.5,
-                  padding: '0 4px', minWidth: 14, textAlign: 'center', letterSpacing: 0,
-                }}>{x.badge}</span>
-              )}
-            </button>
-          )
-        })}
-      </div>
-    )
-  }
   return (
-    <div style={{
-      marginBottom: 16, display: 'flex', gap: 0,
-      borderBottom: `1px solid ${theme.border}`,
-      overflowX: 'auto', scrollbarWidth: 'none',
+    <div role="tablist" style={{
+      display: 'flex', gap: 2, borderBottom: `1px solid ${theme.border}`,
+      marginBottom: 14, overflowX: 'auto', scrollbarWidth: 'none',
     }}>
-      {tabs.map(t => (
-        <button key={t.id} onClick={() => onChange(t.id)} aria-current={active === t.id ? 'page' : undefined} style={{
-          display: 'flex', alignItems: 'center', gap: 7,
-          flex: 'none', justifyContent: 'center',
-          background: 'transparent',
-          color: active === t.id ? theme.white : theme.muted,
-          border: 'none', borderBottom: `3px solid ${active === t.id ? theme.accent : 'transparent'}`,
-          marginBottom: -1,
-          padding: '12px 14px', cursor: 'pointer',
-          fontWeight: active === t.id ? 600 : 500,
-          fontSize: 14, fontFamily: 'inherit', transition: 'color .15s', position: 'relative',
-          whiteSpace: 'nowrap', minWidth: 0,
-        }}>
-          {t.icon}
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.label}</span>
-          {t.badge && (
-            <span style={{
-              background: theme.accent, color: theme.accentInk, 
-              minWidth: 17, height: 17, padding: '0 5px',
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 10.5, fontWeight: 800, flexShrink: 0,
-            }}>{t.badge}</span>
-          )}
-        </button>
-      ))}
+      {tabs.map(x => {
+        const on = active === x.id
+        return (
+          <button key={x.id} role="tab" aria-selected={on} onClick={() => onChange(x.id)} style={{
+            position: 'relative', flex: 'none', display: 'flex', alignItems: 'center', gap: 7,
+            padding: isMobile ? '12px 12px' : '10px 12px', background: 'transparent', border: 'none', borderRadius: 0,
+            color: on ? theme.white : theme.muted, fontFamily: 'inherit',
+            fontSize: isMobile ? 14.5 : 14, fontWeight: on ? 500 : 400, cursor: 'pointer',
+            whiteSpace: 'nowrap', transition: 'color .18s ease',
+          }}>
+            {x.icon}{x.label}
+            {x.badge && <span style={{ ...css.num, fontSize: 12, color: theme.mutedLight }}>{x.badge}</span>}
+            {on && (
+              <m.span layoutId="pm-tab-ink" transition={{ duration: MOTION.t.ui, ease: MOTION.ease.out }}
+                style={{ position: 'absolute', left: 8, right: 8, bottom: -1, height: 2, borderRadius: 2, background: theme.accent }} />
+            )}
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -194,14 +154,9 @@ const colorBarra = (status) =>
 
 /* La vida gastada, en un trazo fino, del color de su estado: verde
    al día, ámbar cerca del límite y rojo pasada. */
-function VidaBar({ fraction, status, width = 110 }) {
+function VidaBar({ fraction, status, width = 80, delay = 0 }) {
   if (fraction == null) return <span style={{ display: 'block', textAlign: 'right', color: theme.mutedLight }}>—</span>
-  return (
-    <div style={{ height: 3, width, background: theme.border, marginLeft: 'auto' }}
-      role="img" aria-label={`${Math.round(fraction * 100)} %`}>
-      <div style={{ height: '100%', width: `${Math.round(fraction * 100)}%`, background: colorBarra(status) }} />
-    </div>
-  )
+  return <Crece fraction={fraction} color={colorBarra(status)} delay={delay} width={width} track={theme.raised} />
 }
 
 /* Los mantenimientos del vehículo, repartidos en grupos. */
@@ -234,7 +189,7 @@ function GrupoTitulo({ label, n, color, extra, mob }) {
       padding: mob ? '14px 16px 6px' : '18px 20px 8px',
       fontSize: 13.5, fontWeight: 600, color: theme.white,
     }}>
-      <span style={{ width: 8, height: 8, background: color, flexShrink: 0 }} />
+      <span style={{ width: 8, height: 8, borderRadius: 2, background: color, flexShrink: 0 }} />
       {label}
       <span style={{ ...css.num, color: theme.muted, fontWeight: 500 }}>{n}</span>
       {extra && <span style={{ fontWeight: 400, color: theme.muted, fontSize: 12.5 }}>· {extra}</span>}
@@ -250,7 +205,8 @@ function GrupoTitulo({ label, n, color, extra, mob }) {
 const SIN_DATOS = () => <span style={{ ...css.lbl }}>{t('common.noData')}</span>
 
 /* ── Escritorio: una tabla, con los grupos como filas de título ── */
-function MaintTable({ grupos, vehicleType, parts, onEdit, onOpenPart }) {
+function MaintTable({ grupos, vehicleType, parts, onEdit, onOpenPart, recien }) {
+  let orden = 0   // para escalonar las barras de vida, fila a fila
   const [vaciasAbiertas, setVaciasAbiertas] = useState(false)
   const total = grupos.overdue.length + grupos.warn.length + grupos.ok.length + grupos.empty.length
   const lapiz = (fila, o) => { const l = fila.querySelector('[data-lapiz]'); if (l) l.style.opacity = o }
@@ -259,8 +215,14 @@ function MaintTable({ grupos, vehicleType, parts, onEdit, onOpenPart }) {
     const porLados = hasSides(mt, vehicleType) && hasSideData(record)
     const peor = porLados ? worstSide(record) : null
     const recambio = parts.find(x => x.id === record.part_id) || null
+    const k = orden++
+    /* M6 · layout: si al guardar la pieza cambia de grupo, la fila
+       viaja hasta su sitio nuevo en vez de saltar; y un destello
+       marca dónde ha quedado. */
     return (
-      <tr key={mt.id} style={{ cursor: 'pointer' }}
+      <m.tr key={mt.id} layout="position" transition={{ layout: { duration: 0.45, ease: MOTION.ease.inOut } }}
+        className={recien === mt.id ? 'pm-flash' : undefined}
+        style={{ cursor: 'pointer', position: 'relative' }}
         onClick={() => onEdit(mt.id)}
         onMouseEnter={e => { e.currentTarget.style.background = theme.cardHover; lapiz(e.currentTarget, 1) }}
         onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; lapiz(e.currentTarget, 0.35) }}>
@@ -280,7 +242,7 @@ function MaintTable({ grupos, vehicleType, parts, onEdit, onOpenPart }) {
           {q.sub && <div style={{ ...css.num, fontSize: 11.5, color: theme.muted, marginTop: 2 }}>{q.sub}</div>}
         </td>
         <td style={{ ...css.td, width: 130 }}>
-          <VidaBar fraction={progress?.fraction} status={status} />
+          <VidaBar fraction={progress?.fraction} status={status} delay={k * MOTION.stagger.row} />
         </td>
         <td style={{ ...css.td, textAlign: 'right', whiteSpace: 'nowrap', color: theme.muted }}>
           {porLados ? (
@@ -311,11 +273,13 @@ function MaintTable({ grupos, vehicleType, parts, onEdit, onOpenPart }) {
             <Edit2 size={14} />
           </span>
         </td>
-      </tr>
+      </m.tr>
     )
   }
-  const filaVacia = (mt) => (
-    <tr key={mt.id} style={{ cursor: 'pointer' }}
+  const filaVacia = (mt, i) => (
+    <m.tr key={mt.id} style={{ cursor: 'pointer' }}
+      initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, delay: i * 0.025, ease: MOTION.ease.out }}
       onClick={() => onEdit(mt.id)}
       onMouseEnter={e => { e.currentTarget.style.background = theme.cardHover; lapiz(e.currentTarget, 1) }}
       onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; lapiz(e.currentTarget, 0.35) }}>
@@ -335,7 +299,7 @@ function MaintTable({ grupos, vehicleType, parts, onEdit, onOpenPart }) {
           <Edit2 size={14} />
         </span>
       </td>
-    </tr>
+    </m.tr>
   )
   const titulo = (g, n) => (
     <tr key={`g-${g.id}`}>
@@ -371,11 +335,11 @@ function MaintTable({ grupos, vehicleType, parts, onEdit, onOpenPart }) {
                       padding: '14px 20px', background: 'transparent', border: 'none', cursor: 'pointer',
                       fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600, color: theme.white, textAlign: 'left',
                     }}>
-                    <span style={{ width: 8, height: 8, background: theme.rule, flexShrink: 0 }} />
+                    <span style={{ width: 8, height: 8, borderRadius: 2, background: theme.rule, flexShrink: 0 }} />
                     {t('maint.notLogged')}
                     <span style={{ ...css.num, color: theme.muted, fontWeight: 500 }}>{grupos.empty.length}</span>
                     <ChevronDown size={16} color={theme.muted} style={{
-                      marginLeft: 'auto', transform: vaciasAbiertas ? 'rotate(180deg)' : 'none', transition: 'transform .15s',
+                      marginLeft: 'auto', transform: vaciasAbiertas ? 'rotate(180deg)' : 'none', transition: 'transform .32s cubic-bezier(.22,1,.36,1)',
                     }} />
                   </button>
                 </td>
@@ -391,7 +355,7 @@ function MaintTable({ grupos, vehicleType, parts, onEdit, onOpenPart }) {
 }
 
 /* ── Móvil: filas de 60 px; lo que no urge, plegado ── */
-function MaintListMobile({ grupos, vehicleType, onEdit }) {
+function MaintListMobile({ grupos, vehicleType, onEdit, recien }) {
   /* Si no hay nada vencido ni próximo, lo que está al día arranca
      abierto: una pantalla con dos grupos plegados no dice nada. */
   const nadaUrgente = !grupos.overdue.length && !grupos.warn.length
@@ -401,7 +365,10 @@ function MaintListMobile({ grupos, vehicleType, onEdit }) {
   const fila = ({ mt, record, status, progress }) => {
     const q = quedaDe(record, status, progress)
     return (
-      <button key={mt.id} type="button" onClick={() => onEdit(mt.id)} style={{
+      <m.button key={mt.id} type="button" onClick={() => onEdit(mt.id)}
+        layout="position" transition={{ layout: { duration: 0.45, ease: MOTION.ease.inOut } }}
+        className={recien === mt.id ? 'pm-flash' : undefined}
+        style={{
         display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 60,
         padding: '10px 16px 10px 0', background: 'transparent', border: 'none',
         borderBottom: `1px solid ${theme.border}`, cursor: 'pointer', textAlign: 'left',
@@ -419,7 +386,7 @@ function MaintListMobile({ grupos, vehicleType, onEdit }) {
           <span style={{ display: 'block', ...css.num, fontSize: 14, fontWeight: q.quiet ? 400 : 600, color: q.color }}>{q.main}</span>
           {q.sub && <span style={{ display: 'block', ...css.num, fontSize: 11.5, color: theme.muted, marginTop: 2 }}>{q.sub}</span>}
         </span>
-      </button>
+      </m.button>
     )
   }
 
@@ -444,12 +411,12 @@ function MaintListMobile({ grupos, vehicleType, onEdit }) {
         borderBottom: `1px solid ${theme.border}`, cursor: 'pointer',
         fontFamily: 'inherit', fontSize: 14, fontWeight: 600, color: theme.white, textAlign: 'left',
       }}>
-        <span style={{ width: 8, height: 8, background: color, flexShrink: 0 }} />
+        <span style={{ width: 8, height: 8, borderRadius: 2, background: color, flexShrink: 0 }} />
         <span style={{ flex: 1 }}>{label} <span style={{ ...css.num, color: theme.muted, fontWeight: 500 }}>{n}</span></span>
         <ChevronDown size={16} color={theme.muted}
-          style={{ transform: abiertos[id] ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
+          style={{ transform: abiertos[id] ? 'rotate(180deg)' : 'none', transition: 'transform .32s cubic-bezier(.22,1,.36,1)' }} />
       </button>
-      {abiertos[id] && contenido}
+      <Pliega abierto={abiertos[id]}>{contenido}</Pliega>
     </div>
   )
 
@@ -471,12 +438,13 @@ function MaintListMobile({ grupos, vehicleType, onEdit }) {
   )
 }
 
-/* ── La cifra que responde ──────────────────────────────────────
-   En vez de cuatro recuadros que cuentan (6 · 2 · 2), lo que toca:
-   la pieza más urgente y cuánto le queda. Si dos van a la par —el
-   aceite y su filtro—, se dicen juntas. Los conteos se quedan en
-   una barra con el estado de todas las piezas. */
-function LeadStrip({ grupos, currentKm, vehicleType, mob }) {
+/* ── Las cifras de arriba ────────────────────────────────────────
+   Lo que toca, los km, la ITV y lo gastado en 12 meses, en una
+   tarjeta partida por filetes. «Lo que toca» es la pieza más
+   urgente, y las que van a la par (aceite y filtro) se dicen
+   juntas. Las cifras ruedan al abrir la ficha (M1). */
+function Cifras({ grupos, car, itvRecords, maintenance, fuelLogs, jobs, mob }) {
+  const vehicleType = car.vehicle_type
   const apuntados = [...grupos.overdue, ...grupos.warn, ...grupos.ok]
   const primero = apuntados.find(x => x.record.next_km > 0 || x.record.next_date) || null
   const aLaPar = primero
@@ -485,65 +453,143 @@ function LeadStrip({ grupos, currentKm, vehicleType, mob }) {
         && (x.record.next_date || '') === (primero.record.next_date || ''))
     : []
   const q = primero ? quedaDe(primero.record, primero.status, primero.progress) : null
-  const n = { overdue: grupos.overdue.length, warn: grupos.warn.length, ok: grupos.ok.length, empty: grupos.empty.length }
-  const total = n.overdue + n.warn + n.ok + n.empty
-  const tramos = [
-    { id: 'overdue', n: n.overdue, color: theme.red, label: t('car.statOverdue') },
-    { id: 'warn', n: n.warn, color: theme.yellow, label: t('car.statWarn') },
-    { id: 'ok', n: n.ok, color: theme.green, label: t('car.statOk') },
-    { id: 'empty', n: n.empty, color: theme.border, dot: theme.rule, label: t('maint.notLogged') },
-  ].filter(x => x.n > 0)
-  /* En ordenador es la franja de indicadores del garaje: sin
-     tarjeta, un filete fuerte arriba, celdas separadas por filetes y
-     cifras de 19 px. «Lo que toca» va algo mayor porque es la
-     respuesta de la pantalla. En el móvil sigue siendo una tarjeta. */
-  const celda = { padding: mob ? '14px 16px' : '10px 12px', minWidth: 0 }
-  const separa = mob ? { borderTop: `1px solid ${theme.border}` } : { borderLeft: `1px solid ${theme.border}` }
-  const cifra = { ...css.num, fontSize: mob ? 24 : 19, fontWeight: 600, lineHeight: 1.1, marginTop: mob ? 6 : 5 }
-  const respuesta = { ...cifra, fontSize: mob ? 24 : 22 }
+
+  const itv = itvRecords?.[0] || null
+  const dias = itv?.expiry_date ? Math.floor((new Date(itv.expiry_date) - new Date()) / 86400000) : null
+
+  /* Lo gastado en los últimos 365 días: taller, trabajos y combustible. */
+  const hace = Date.now() - 365 * 86400000
+  const dentro = f => f && new Date(f).getTime() >= hace
+  const gasto = maintenance.reduce((n, x) => n + (dentro(x.last_date) ? +(x.cost || 0) : 0), 0)
+    + jobs.reduce((n, x) => n + (dentro(x.date) ? +(x.cost || 0) : 0), 0)
+    + fuelLogs.reduce((n, x) => n + (dentro(x.date) ? +(x.total_cost || 0) : 0), 0)
+
+  const celda = { padding: mob ? '14px 16px' : '16px 20px', minWidth: 0 }
+  const cifra = { ...css.num, fontSize: mob ? 21 : 27, fontWeight: 500, lineHeight: 1.15, marginTop: 4, color: theme.white, whiteSpace: 'nowrap' }
+  const nota = { ...css.lbl, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
+  const sep = (i) => (mob
+    ? { borderLeft: i % 2 ? `1px solid ${theme.border}` : 'none', borderTop: i > 1 ? `1px solid ${theme.border}` : 'none' }
+    : { borderLeft: i ? `1px solid ${theme.border}` : 'none' })
   return (
-    <div style={{
-      display: 'grid', gridTemplateColumns: mob ? '1fr' : 'minmax(0,1.6fr) minmax(0,0.8fr) minmax(0,1.4fr)',
-      ...(mob
-        ? { background: theme.card, border: `1px solid ${theme.border}`, marginBottom: 16 }
-        : { borderTop: `1px solid ${theme.rule}`, borderBottom: `1px solid ${theme.border}`, marginBottom: 13 }),
-    }}>
-      <div style={celda}>
+    <div style={{ ...css.card, padding: 0, display: 'grid', gridTemplateColumns: mob ? 'repeat(2, minmax(0,1fr))' : 'repeat(4, minmax(0,1fr))', marginBottom: 12, overflow: 'hidden' }}>
+      <div style={{ ...celda, ...sep(0) }}>
         <div style={css.lbl}>{t('car.nextUp')}</div>
         {q ? (
           <>
-            <div style={{ ...respuesta, color: q.color }}>
-              {q.main}
-              {q.sub && <span style={{ fontSize: mob ? 14 : 12.5, color: theme.muted, fontWeight: 500, marginLeft: 8 }}>{q.sub}</span>}
-            </div>
-            <div style={{ fontSize: mob ? 14 : 13, color: theme.text, marginTop: mob ? 6 : 4 }}>
-              {aLaPar.map(x => maintName(x.mt, vehicleType)).join(' · ')}
-            </div>
+            <div style={{ ...cifra, fontWeight: 600, color: q.color }}><Roll text={q.main} /></div>
+            <div style={nota}>{aLaPar.map(x => maintName(x.mt, vehicleType)).join(' · ')}{q.sub ? ` · ${q.sub}` : ''}</div>
           </>
-        ) : (
-          <div style={{ fontSize: 14, color: theme.muted, marginTop: 8 }}>{t('car.nextNone')}</div>
-        )}
+        ) : <div style={{ ...nota, marginTop: 8 }}>{t('car.nextNone')}</div>}
       </div>
-      {/* En el móvil los km ya van en la cabecera. */}
-      {!mob && (
-        <div style={{ ...celda, ...separa }}>
-          <div style={css.lbl}>{t('car.tabKm')}</div>
-          <div style={{ ...cifra, color: theme.white }}>{fmtNum(currentKm)}</div>
+      <div style={{ ...celda, ...sep(1) }}>
+        <div style={css.lbl}>{t('car.tabKm')}</div>
+        <div style={cifra}><Roll text={fmtNum(car.current_km)} delay={0.08} /></div>
+      </div>
+      <div style={{ ...celda, ...sep(2) }}>
+        <div style={css.lbl}>{t('itv.short')}</div>
+        <div style={{ ...cifra, color: dias === null ? theme.mutedLight : dias <= 0 ? theme.red : dias <= 30 ? theme.yellow : theme.white }}>
+          {dias === null ? '—' : dias <= 0 ? t('dash.itvExpired') : <Roll text={t('itv.days', { n: dias })} delay={0.16} />}
         </div>
-      )}
-      <div style={{ ...celda, ...separa }}>
-        <div style={css.lbl}>{t('car.healthOf', { n: total })}</div>
-        <div style={{ display: 'flex', gap: 2, height: mob ? 10 : 8, margin: mob ? '12px 0 10px' : '9px 0 8px' }}>
-          {tramos.map(x => <div key={x.id} style={{ flex: x.n, background: x.color }} />)}
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 12.5, color: theme.muted }}>
-          {tramos.map(x => (
-            <span key={x.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
-              <span style={{ width: 8, height: 8, background: x.dot || x.color }} />
-              {x.label} <span style={{ ...css.num, color: theme.text }}>{x.n}</span>
-            </span>
-          ))}
-        </div>
+        {itv?.expiry_date && <div style={nota}>{t('itv.expiresOn', { date: formatDate(itv.expiry_date) })}</div>}
+      </div>
+      <div style={{ ...celda, ...sep(3) }}>
+        <div style={css.lbl}>{t('car.spend12')}</div>
+        <div style={{ ...cifra, fontWeight: 600 }}><Roll text={fmtMoney(gasto, 0)} delay={0.24} /></div>
+        <div style={nota}>{t('car.perMonthAvg', { n: fmtMoney(gasto / 12, 0) })}</div>
+      </div>
+    </div>
+  )
+}
+
+/* ── La carretera ───────────────────────────────────────────────
+   Una regla de kilómetros desde un poco antes de hoy hasta la
+   última pieza que toca, con cada una en el km en que le toca. Lo
+   vencido queda detrás de «hoy», en rojo y en una sola etiqueta;
+   lo siguiente, en el color de los datos. Las etiquetas se reparten
+   arriba y abajo, y la que no cabe se queda en punto. Responde de un
+   vistazo a «¿qué me toca y cuándo?». */
+function Carretera({ grupos, car, mob }) {
+  const km = Number(car.current_km || 0)
+  const items = [...grupos.overdue, ...grupos.warn, ...grupos.ok].filter(x => Number(x.record.next_km) > 0)
+  if (!items.length) return null
+  const nombre = x => maintName(x.mt, car.vehicle_type)
+  const atras = items.filter(x => Number(x.record.next_km) <= km)
+  const delante = []
+  items.filter(x => Number(x.record.next_km) > km)
+    .sort((a, b) => a.record.next_km - b.record.next_km)
+    .forEach(x => {
+      const k = Number(x.record.next_km)
+      const g = delante.find(d => d.km === k)
+      if (g) g.nombres.push(nombre(x)); else delante.push({ km: k, nombres: [nombre(x)] })
+    })
+
+  const desde = atras.length ? Math.min(...atras.map(x => Number(x.record.next_km))) : km
+  const hasta = delante.length ? delante[delante.length - 1].km : km + 5000
+  const tramo = Math.max(hasta - desde, 5000)
+  /* Si hay algo atrás, más margen a la izquierda: su etiqueta va
+     hacia ese lado y tiene que caber dentro de la tarjeta. */
+  const K0 = desde - tramo * (atras.length && !mob ? 0.2 : 0.1), K1 = hasta + tramo * 0.06
+  const pos = k => ((k - K0) / (K1 - K0)) * 100
+
+  /* Marcas de la regla: un paso redondo que deje de 3 a 6 marcas. */
+  const paso = [1000, 2000, 5000, 10000, 20000, 25000, 50000, 100000].find(p => (K1 - K0) / p <= (mob ? 3 : 6)) || 100000
+  const marcas = []
+  for (let k = Math.ceil(K0 / paso) * paso; k <= K1; k += paso) marcas.push(k)
+
+  /* Etiquetas: arriba y abajo por turnos; si no cabe, solo el punto. */
+  const hueco = mob ? 30 : 13
+  const ultima = { arriba: -100, abajo: -100 }
+  const puntos = []
+  if (atras.length) {
+    const kAt = Math.max(...atras.map(x => Number(x.record.next_km)))
+    const nombres = atras.map(nombre)
+    const texto = mob ? t('car.roadBehind', { names: nombres.length }) : t('car.roadBehind', { names: nombres.slice(0, 2).join(' · ') + (nombres.length > 2 ? ` +${nombres.length - 2}` : '') })
+    puntos.push({ key: 'atras', x: pos(kAt), color: theme.red, texto, lado: 'abajo', izq: true, tinta: theme.red })
+    ultima.abajo = pos(kAt) + 100   // ya ocupada hacia la izquierda
+    atras.forEach((x, i) => i && puntos.push({ key: 'a' + i, x: pos(Number(x.record.next_km)), color: theme.red }))
+  }
+  delante.forEach((d, i) => {
+    const x = pos(d.km)
+    const lado = i % 2 === 0 ? 'arriba' : 'abajo'
+    const libre = lado === 'abajo' && ultima.abajo > 100 ? x - (ultima.abajo - 100) > 2 : x - ultima[lado] > hueco
+    const texto = d.nombres[0] + (d.nombres.length > 1 ? (mob ? ` +${d.nombres.length - 1}` : ` · ${d.nombres.slice(1).join(' · ')}`) : '')
+      + (i === 0 ? ` · ${fmtNum(d.km - km)} ${t('common.km')}` : '')
+    const cabe = libre && (!mob || puntos.filter(p => p.texto).length < 4)
+    puntos.push({ key: 'd' + d.km, x, color: i === 0 ? theme.data : theme.white, texto: cabe ? texto : null, lado, tinta: i === 0 ? theme.data : theme.muted, fuerte: i === 0 })
+    if (cabe) ultima[lado] = x
+  })
+
+  const Y = 66
+  return (
+    <div style={{ ...css.card, padding: mob ? '14px 16px 6px' : '18px 20px 8px', marginBottom: 12 }}>
+      <h3 style={css.h3}>{t('car.road')}</h3>
+      <div style={{ ...css.lbl, marginTop: 2 }}>{t('car.roadSub')}</div>
+      <div style={{ position: 'relative', height: 132, marginTop: 6 }} aria-hidden="true">
+        <div style={{ position: 'absolute', left: 0, right: 0, top: Y, height: 1, background: theme.rule }} />
+        {marcas.map(k => (
+          <div key={k} style={{ position: 'absolute', left: `${pos(k)}%`, top: Y, width: 1, height: 6, background: theme.rule }}>
+            <span style={{ ...css.num, position: 'absolute', top: 44, left: -40, width: 80, textAlign: 'center', fontSize: 11.5, color: theme.mutedLight }}>{fmtNum(k)}</span>
+          </div>
+        ))}
+        <m.div initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, ease: MOTION.ease.expo }}
+          style={{ position: 'absolute', left: `${pos(km)}%`, top: 20, height: 60, width: 2, borderRadius: 1, background: theme.data, transformOrigin: 'bottom' }}>
+          <b style={{ ...css.num, position: 'absolute', top: -18, left: 6, whiteSpace: 'nowrap', fontSize: 12, fontWeight: 500, color: theme.data }}>
+            {t('car.roadToday', { km: fmtNum(km) })}
+          </b>
+        </m.div>
+        {puntos.map((p, i) => (
+          <m.div key={p.key} initial={{ scale: 0 }} animate={{ scale: 1 }}
+            transition={{ duration: 0.45, delay: 0.2 + i * 0.05, ease: MOTION.ease.expo }}
+            style={{ position: 'absolute', left: `${p.x}%`, top: Y - 4, width: 9, height: 9, marginLeft: -4, borderRadius: '50%', background: p.color }}>
+            {p.texto && (
+              <span style={{
+                position: 'absolute', whiteSpace: 'nowrap', fontSize: 12, color: p.tinta, fontWeight: p.fuerte ? 500 : 400,
+                ...(p.lado === 'arriba' ? { bottom: 14 } : { top: 16 }),
+                ...(p.izq ? { right: -2 } : { left: -2 }),
+              }}>{p.texto}</span>
+            )}
+          </m.div>
+        ))}
       </div>
     </div>
   )
@@ -1209,6 +1255,11 @@ export default function CarDetail({ car: initialCar, onBack, onCarUpdated, onToa
   const [showEditCar, setShowEditCar] = useState(false)
   const [showExportMenu, setShowExportMenu] = useState(false)
   const [activeTab, setActiveTab] = useState('maint')
+  /* La pieza recién guardada: lleva un destello un momento (M6). */
+  const [recien, setRecien] = useState(null)
+  /* Hacia qué lado se cambia de pestaña, para que el contenido entre
+     desde ese lado (M3). */
+  const tabPrevia = useRef(0)
 
   const loadData = async () => {
     try {
@@ -1258,7 +1309,10 @@ export default function CarDetail({ car: initialCar, onBack, onCarUpdated, onToa
     } catch (err) { onToast(t('common.error') + ': ' + err.message, 'error') }
   }
   const handleSaveMaint = async (typeId, formData) => {
-    try { await upsertMaintenanceRecord({ car_id: car.id, type_id: typeId, ...formData }); setEditMaintType(null); onToast(t('car.maintUpdated')); loadData() }
+    try {
+      await upsertMaintenanceRecord({ car_id: car.id, type_id: typeId, ...formData }); setEditMaintType(null); onToast(t('car.maintUpdated')); await loadData()
+      setRecien(typeId); setTimeout(() => setRecien(r => (r === typeId ? null : r)), 1200)
+    }
     catch (err) { onToast(t('common.error') + ': ' + err.message, 'error') }
   }
   const handleDeleteMaint = async (typeId) => {
@@ -1437,7 +1491,8 @@ export default function CarDetail({ car: initialCar, onBack, onCarUpdated, onToa
         </div>
       )}
 
-      <LeadStrip grupos={grupos} currentKm={car.current_km} vehicleType={car.vehicle_type} mob={mob} />
+      <Cifras grupos={grupos} car={car} itvRecords={itvRecords} maintenance={maintenance} fuelLogs={fuelLogs} jobs={jobs} mob={mob} />
+      <Carretera grupos={grupos} car={car} mob={mob} />
 
       {/* En estrecho la ITV se queda donde estaba, antes de las
           pestañas. En ancho se va a la columna. */}
@@ -1479,12 +1534,17 @@ export default function CarDetail({ car: initialCar, onBack, onCarUpdated, onToa
       {/* El contenido de las pestañas se desliza en táctil */}
       <SwipeArea index={tabIndex} count={detailTabs.length}
         onChange={i => setActiveTab(detailTabs[i].id)}>
+        <m.div key={activeTab}
+          initial={{ opacity: 0, x: tabIndex >= tabPrevia.current ? 8 : -8 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.2, ease: MOTION.ease.out }}
+          onAnimationStart={() => { tabPrevia.current = tabIndex }}>
         {/* Maintenance Tab */}
         {activeTab === 'maint' && (
           mob
-            ? <MaintListMobile grupos={grupos} vehicleType={car.vehicle_type} onEdit={setEditMaintType} />
+            ? <MaintListMobile grupos={grupos} vehicleType={car.vehicle_type} onEdit={setEditMaintType} recien={recien} />
             : <MaintTable grupos={grupos} vehicleType={car.vehicle_type} parts={parts}
-                onEdit={setEditMaintType} onOpenPart={setPartDetail} />
+                onEdit={setEditMaintType} onOpenPart={setPartDetail} recien={recien} />
         )}
 
         {/* Parts Tab */}
@@ -1545,6 +1605,7 @@ export default function CarDetail({ car: initialCar, onBack, onCarUpdated, onToa
           </div>
         )}
 
+        </m.div>
       </SwipeArea>
       </TwoColumn>
 

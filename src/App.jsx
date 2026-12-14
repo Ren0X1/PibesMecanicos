@@ -236,6 +236,8 @@ function Aplicacion() {
     <div key={themeKey} style={{
       minHeight: '100dvh', background: theme.bg, color: theme.text, fontSize: 14,
       display: 'flex', flexDirection: 'column',
+      /* El hueco de la barra lateral del ordenador (0 en el móvil). */
+      paddingLeft: 'var(--pm-side, 0px)',
       paddingBottom: isMobile ? 'calc(env(safe-area-inset-bottom, 0) + 72px)' : 0,
     }}>
       {((mmodeReal.on && esAdmin) || (demo && mmode.on)) && (

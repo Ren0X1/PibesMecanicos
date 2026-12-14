@@ -1,7 +1,7 @@
 import {
   Droplet, Droplets, Funnel, Wind, Fuel, Octagon, Disc, CircleDot, ArrowDownUp,
   Snowflake, BatteryMedium, Settings2, Zap, Flame, Fan, Link, Cog, RefreshCw,
-  Brush, Hexagon, Nut, Wrench,
+  Brush, Hexagon, Nut, Wrench, ShieldCheck,
 } from 'lucide-react'
 
 /* ─────────────────────────────────────────────────────────────
@@ -40,6 +40,8 @@ const ICONOS = {
   kit_arrastre: Cog,
   liquido_embrague: Droplets,
   rodamientos: Nut,
+  /* No es un mantenimiento, pero sale en las mismas listas. */
+  itv: ShieldCheck,
 }
 
 /* Para el test: que ninguna pieza de la lista se quede con la llave

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { theme, css } from './lib/theme.js'
+import { theme, css, setThemeMode } from './lib/theme.js'
+import { LazyMotion, domMax, MotionConfig } from 'motion/react'
 import AreaChart, { toAreaData } from './components/AreaChart.jsx'
 import SpendChart, { monthlySpend } from './components/SpendChart.jsx'
 import { enterDemo } from './lib/demo/mode.js'
@@ -9,7 +10,7 @@ import UserStats from './components/UserStats.jsx'
 import ExpenseTab from './components/ExpenseTab.jsx'
 import AdminPanel from './components/AdminPanel.jsx'
 import CarDetail from './components/CarDetail.jsx'
-import DesktopGarage from './components/DesktopGarage.jsx'
+import Dashboard from './components/Dashboard.jsx'
 import MaintenanceWall from './components/MaintenanceWall.jsx'
 import Reminders from './components/Reminders.jsx'
 import Workshops from './components/Workshops.jsx'
@@ -29,6 +30,8 @@ import Groups from './components/Groups.jsx'
 /* Los parámetros se leen una sola vez, nada más cargar: al entrar
    en modo demo se reescribe la URL y se pierde la consulta. */
 const QS = new URLSearchParams(location.search)
+/* ?theme=light|dark, para capturar los dos temas. */
+if (QS.get('theme')) setThemeMode(QS.get('theme'))
 
 const monthsAgo = (n) => {
   const d = new Date()
@@ -290,9 +293,7 @@ function Screens() {
         <>
           <h2 style={{ ...css.h2, fontSize: 16, margin: '10px 0' }}>Garaje</h2>
           <div style={{ display: 'flex', flexDirection: 'column', minHeight: 760 }}>
-            <DesktopGarage cars={datos.cars} meta={datos.meta}
-              wide={window.innerWidth >= 1800} context={window.innerWidth >= 1400} tall
-              onAdd={() => {}} onOpenFull={() => {}} onEdit={() => {}} onToast={() => {}} />
+            <Dashboard user={datos.user} onToast={() => {}} />
           </div>
         </>
       )}
@@ -375,4 +376,6 @@ function Screens() {
 const screens = QS.has('screens')
 if (screens) enterDemo()
 
-createRoot(document.getElementById('root')).render(screens ? <Screens /> : <Preview />)
+createRoot(document.getElementById('root')).render(
+  <LazyMotion features={domMax}><MotionConfig reducedMotion="user">{screens ? <Screens /> : <Preview />}</MotionConfig></LazyMotion>
+)

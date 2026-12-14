@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react'
-import { Car, Plus, Trash2, Save } from 'lucide-react'
+import { Car, Plus, Trash2, Save, ChevronRight } from 'lucide-react'
 import { theme, css, FONT } from '../lib/theme.js'
 import { useIsMobile } from '../lib/useIsMobile.js'
 import { getCars, createCar, deleteCar, getMaintenanceRecords, getCarParts, getItvRecords } from '../lib/api.js'
-import { FUEL_TYPES, TRANS_TYPES, VEHICLE_TYPES, MAINT_TYPES, getMaintStatus, fuelLabel, transLabel, maintLabel, healthScore } from '../lib/constants.js'
-import { Modal, Field, Loader, ResponsiveGrid2, NumInput, SectionHead, Gauge, useConfirm } from './ui.jsx'
-import { useMediaQuery } from '../lib/useTouch.js'
-import DesktopGarage from './DesktopGarage.jsx'
+import { FUEL_TYPES, TRANS_TYPES, VEHICLE_TYPES, MAINT_TYPES, fuelLabel, transLabel, maintLabel, healthScore, byUrgency } from '../lib/constants.js'
+import { Modal, Field, Loader, ResponsiveGrid2, NumInput, Gauge, StatusBadge, useConfirm } from './ui.jsx'
 import { t, useLang, fmtNum } from '../lib/i18n.js'
 import CarDetail from './CarDetail.jsx'
+import { MaintIcon } from '../lib/maintIcons.jsx'
+import { Roll, Entra } from './Motion.jsx'
+import { ABRIR_COCHE } from './Nav.jsx'
 
 function CarFormModal({ open, onClose, onSave }) {
   useLang()
@@ -71,115 +72,138 @@ function CarFormModal({ open, onClose, onSave }) {
   )
 }
 
+/* Lo que toca en un vehículo: sus mantenimientos vencidos y
+   próximos, de más a menos urgente, con su ITV si caduca en menos de
+   un mes. Lo usan su tarjeta (el primero) y la lista de todos. */
+function urgentesDe(car, meta) {
+  const mt = meta || { maint: [], itv: null }
+  const items = (mt.maint || []).map(record => ({ mt: MAINT_TYPES.find(x => x.id === record.type_id), record }))
+    .filter(x => x.mt)
+  const lista = byUrgency(items, car.current_km)
+    .filter(x => x.status === 'overdue' || x.status === 'warn')
+    .map(x => ({
+      key: `${car.id}-${x.record.type_id}`, car, status: x.status, icon: x.record.type_id,
+      name: maintLabel(x.mt, x.record, car.vehicle_type),
+      left: x.progress?.kmLeft,
+    }))
+  const dias = itvDias(mt.itv)
+  if (dias !== null && dias <= 30) {
+    lista.push({ key: `${car.id}-itv`, car, status: dias <= 0 ? 'overdue' : 'warn', icon: 'itv', name: t('itv.short'), days: dias })
+  }
+  const rango = { overdue: 0, warn: 1 }
+  return lista.sort((a, b) => rango[a.status] - rango[b.status])
+}
+
+const itvDias = (itv) => (itv?.expiry_date
+  ? Math.floor((new Date(itv.expiry_date) - new Date()) / 86400000)
+  : null)
+
+/* «Queda»: los km que faltan o los que se ha pasado; o los días de
+   la ITV. */
+function quedaTexto(x) {
+  if (x.days != null) return x.days <= 0 ? t('dash.itvExpired') : t('itv.days', { n: x.days })
+  if (x.left == null) return '—'
+  return x.left <= 0 ? t('maint.overBy', { km: fmtNum(-x.left) }) : `${fmtNum(x.left)} ${t('common.km')}`
+}
+const colorEstado = (st) => (st === 'overdue' ? theme.red : st === 'warn' ? theme.yellow : theme.white)
+
+/* La cabecera de cada página: el titular, una línea debajo y la
+   acción a la derecha. */
+export function PageHead({ title, sub, action }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
+      <div style={{ minWidth: 0 }}>
+        <h1 style={css.h1}>{title}</h1>
+        {sub && <div style={css.subtitle}>{sub}</div>}
+      </div>
+      {action}
+    </div>
+  )
+}
+
 function VehicleCard({ car, meta, onOpen, onDelete, mob }) {
   useLang()
   const mt = meta || { maint: [], partsCount: 0, itv: null }
   const { score, overdue, warn } = healthScore(mt.maint, car.current_km)
-  const gaugeColor = overdue > 0 ? theme.red : warn > 0 ? theme.yellow : theme.green
-
-  let itvBadge = null
-  if (mt.itv) {
-    const dLeft = mt.itv.expiry_date
-      ? Math.floor((new Date(mt.itv.expiry_date) - new Date()) / 86400000)
-      : null
-    if (mt.itv.result === 'negativa') itvBadge = { bg: theme.redSoft, color: theme.red, text: t('dash.itvNegative') }
-    else if (dLeft !== null && dLeft < 0) itvBadge = { bg: theme.redSoft, color: theme.red, text: t('dash.itvExpired') }
-    else if (dLeft !== null && dLeft <= 30) itvBadge = { bg: theme.yellowSoft, color: theme.yellow, text: t('dash.itvDays', { n: dLeft }) }
-  }
-
-  /* La más apremiante: primero las vencidas, luego las próximas,
-     y dentro de cada grupo la que menos kilómetros le quedan. */
-  const urgent = (() => {
-    const list = (mt.maint || [])
-      .map(r => ({ r, status: getMaintStatus(r, car.current_km) }))
-      .filter(x => x.status === 'overdue' || x.status === 'warn')
-      .sort((a, b) => (a.r.next_km - car.current_km) - (b.r.next_km - car.current_km))
-    const first = list[0]
-    if (!first) return null
-    const type = MAINT_TYPES.find(x => x.id === first.r.type_id)
-    return {
-      name: type ? maintLabel(type, first.r, car.vehicle_type) : first.r.type_id,
-      status: first.status,
-      left: first.r.next_km - car.current_km,
-    }
-  })()
-
-  const meta1 = [
-    `${fmtNum(car.current_km)} ${t('common.km')}`,
-    car.year,
-    fuelLabel(car.fuel),
-    transLabel(car.transmission),
-    ...(mt.partsCount > 0 ? [t('dash.parts', { n: mt.partsCount })] : []),
-  ]
+  const gaugeColor = overdue > 0 ? theme.red : warn > 0 ? theme.yellow : theme.white
+  const primero = urgentesDe(car, mt)[0] || null
+  const dias = itvDias(mt.itv)
+  const celda = { padding: mob ? '12px 14px' : '14px 18px', minWidth: 0 }
+  const cifra = { ...css.num, fontSize: mob ? 16 : 19, fontWeight: 500, color: theme.white, marginTop: 3, whiteSpace: 'nowrap' }
 
   return (
-    <article
-      onClick={onOpen}
-      style={{
-        background: theme.card, border: `1px solid ${theme.border}`,
-        padding: mob ? '13px 13px 13px 60px' : '14px 15px 14px 66px',
-        position: 'relative', cursor: 'pointer', transition: 'border-color .15s',
-      }}
+    <article onClick={onOpen}
+      style={{ ...css.card, padding: 0, marginBottom: 0, cursor: 'pointer', overflow: 'hidden', transition: 'border-color .18s ease, transform .14s cubic-bezier(.22,1,.36,1)' }}
       onMouseEnter={e => { e.currentTarget.style.borderColor = theme.rule }}
-      onMouseLeave={e => { e.currentTarget.style.borderColor = theme.border }}
-    >
-      <div style={{ position: 'absolute', left: mob ? 12 : 15, top: mob ? 14 : 16 }}>
-        <Gauge value={score} color={gaugeColor} size={mob ? 36 : 40} />
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <h3 style={{ ...css.h3, fontSize: mob ? 14.5 : 16, flex: 1, minWidth: 0 }}>
-          {car.brand} {car.model}
-        </h3>
-        <span style={{
-          ...css.lbl, ...css.num, letterSpacing: '0.09em', color: theme.muted,
-          border: `1px solid ${theme.rule}`, padding: '2px 6px', whiteSpace: 'nowrap',
-        }}>{car.plate}</span>
-        <button
-          onClick={e => { e.stopPropagation(); onDelete() }}
-          title={t('common.delete')}
-          style={{ background: 'none', border: 'none', color: theme.mutedLight, cursor: 'pointer', display: 'flex', padding: 3 }}
-        ><Trash2 size={14} /></button>
-      </div>
-
-      <div style={{
-        ...css.lbl, letterSpacing: 0, marginTop: 7,
-        display: 'flex', gap: 10, flexWrap: 'wrap',
-      }}>
-        {meta1.map((x, i) => <span key={i}>{x}</span>)}
-      </div>
-
-      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 9 }}>
-        {overdue > 0 && <span style={css.badge(theme.redSoft, theme.red)}>{t('dash.overdue', { n: overdue })}</span>}
-        {warn > 0 && <span style={css.badge(theme.yellowSoft, theme.yellow)}>{t('dash.upcoming', { n: warn })}</span>}
-        {overdue === 0 && warn === 0 && mt.maint.length > 0 && <span style={css.badge(theme.greenSoft, theme.green)}>{t('dash.upToDate')}</span>}
-        {mt.maint.length === 0 && <span style={css.badge('transparent', theme.mutedLight)}>{t('dash.noMaint')}</span>}
-        {itvBadge && <span style={css.badge(itvBadge.bg, itvBadge.color)}>{itvBadge.text}</span>}
-      </div>
-
-      {/* La intervención más urgente, y solo esa: es lo que evita
-          tener que entrar en el coche para saber qué toca, sin que
-          la ficha crezca hasta ocupar media pantalla. */}
-      {urgent && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 9,
-          borderTop: `1px solid ${theme.border}`, marginTop: 11, paddingTop: 9,
-        }}>
-          <span style={{
-            width: 6, height: 6, borderRadius: '50%', flexShrink: 0,
-            background: urgent.status === 'overdue' ? theme.red
-              : urgent.status === 'warn' ? theme.yellow : theme.green,
-          }} />
-          <span style={{
-            flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 500,
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          }}>{urgent.name}</span>
-          <span style={{ ...css.lbl, ...css.num, fontSize: 10, letterSpacing: '0.04em' }}>
-            {fmtNum(urgent.left)} {t('common.km')}
-          </span>
+      onMouseLeave={e => { e.currentTarget.style.borderColor = theme.border }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: mob ? '14px 14px' : '16px 18px' }}>
+        <Gauge value={score} color={gaugeColor} size={40} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h3 style={{ ...css.h3, fontSize: 16 }}>{car.brand} {car.model}</h3>
+          <div style={{ ...css.lbl, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {[car.plate, fuelLabel(car.fuel), transLabel(car.transmission), car.year].filter(Boolean).join(' · ')}
+          </div>
         </div>
-      )}
+        <button onClick={e => { e.stopPropagation(); onDelete() }} title={t('common.delete')} aria-label={t('common.delete')}
+          style={{ background: 'none', border: 'none', color: theme.mutedLight, cursor: 'pointer', display: 'flex', padding: 4 }}>
+          <Trash2 size={15} />
+        </button>
+        <ChevronRight size={17} color={theme.mutedLight} />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', borderTop: `1px solid ${theme.border}` }}>
+        <div style={celda}>
+          <div style={css.lbl}>{t('car.nextUp')}</div>
+          <div style={{ ...cifra, fontWeight: 600, color: primero ? colorEstado(primero.status) : theme.green, ...(primero ? {} : { fontFamily: 'inherit' }) }}>
+            {primero ? <Roll text={quedaTexto(primero)} /> : <span style={{ fontFamily: 'inherit', fontSize: 15, fontWeight: 500 }}>{t('dash.upToDate')}</span>}
+          </div>
+          {primero && <div style={{ ...css.lbl, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{primero.name}</div>}
+        </div>
+        <div style={{ ...celda, borderLeft: `1px solid ${theme.border}` }}>
+          <div style={css.lbl}>{t('car.tabKm')}</div>
+          <div style={cifra}><Roll text={fmtNum(car.current_km)} /></div>
+        </div>
+        <div style={{ ...celda, borderLeft: `1px solid ${theme.border}` }}>
+          <div style={css.lbl}>{t('itv.short')}</div>
+          <div style={{ ...cifra, color: dias !== null && dias <= 0 ? theme.red : dias !== null && dias <= 30 ? theme.yellow : theme.white }}>
+            {dias === null ? '—' : dias <= 0 ? t('dash.itvExpired') : t('itv.days', { n: dias })}
+          </div>
+        </div>
+      </div>
     </article>
+  )
+}
+
+/* «Lo que toca en tus vehículos»: todo junto y por urgencia, para no
+   tener que entrar coche por coche. */
+function Pendientes({ cars, meta, onOpen }) {
+  const todos = cars.flatMap(c => urgentesDe(c, meta[c.id]))
+    .sort((a, b) => ({ overdue: 0, warn: 1 })[a.status] - ({ overdue: 0, warn: 1 })[b.status])
+  return (
+    <div style={{ ...css.card, padding: 0, marginTop: 12, overflow: 'hidden' }}>
+      <div style={{ ...css.flexBetween, padding: '16px 18px 8px' }}>
+        <h3 style={css.h3}>{t('dash.nextAcross')}</h3>
+        <span style={css.lbl}>{todos.length > 0 ? todos.length : ''}</span>
+      </div>
+      {todos.length === 0 ? (
+        <p style={{ ...css.lbl, padding: '4px 18px 18px', fontSize: 13.5 }}>{t('dash.upToDate')}</p>
+      ) : todos.slice(0, 8).map((x, i) => (
+        <Entra key={x.key} delay={i * 0.04}>
+          <div onClick={() => onOpen(x.car.id)} role="button" tabIndex={0}
+            onKeyDown={e => { if (e.key === 'Enter') onOpen(x.car.id) }}
+            style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 18px', borderTop: `1px solid ${theme.border}`, cursor: 'pointer', transition: 'background .18s ease' }}
+            onMouseEnter={e => { e.currentTarget.style.background = theme.cardHover }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
+            <MaintIcon id={x.icon} color={theme.mutedLight} size={16} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', color: theme.white, fontWeight: 500 }}>{x.name}</span>
+              <span style={{ ...css.lbl, display: 'block' }}>{x.car.brand} {x.car.model}</span>
+            </span>
+            <StatusBadge status={x.status} />
+            <span style={{ ...css.num, minWidth: 96, textAlign: 'right', color: colorEstado(x.status) }}>{quedaTexto(x)}</span>
+          </div>
+        </Entra>
+      ))}
+    </div>
   )
 }
 
@@ -189,15 +213,22 @@ export default function Dashboard({ user, onToast }) {
   /* 1024 es el iPad mini de lado: a partir de ahí ya compensa el
      raíl. La columna de contexto necesita 1400 para no ahogar la
      tabla, y a 1800 se estira todo. */
-  const isDesktop = useMediaQuery('(min-width: 1024px)')
-  const hasContext = useMediaQuery('(min-width: 1400px)')
-  const isXWide = useMediaQuery('(min-width: 1800px)')
-  const isTall = useMediaQuery('(min-height: 900px)')
   const [cars, setCars] = useState([])
   const [carMeta, setCarMeta] = useState({})
   const [loading, setLoading] = useState(true)
   const [showNewCar, setShowNewCar] = useState(false)
   const [selectedCarId, setSelectedCarId] = useState(null)
+
+  /* La barra lateral abre fichas con un evento; y se le dice cuál
+     está abierta, para marcarla. */
+  useEffect(() => {
+    const f = e => setSelectedCarId(e.detail?.id ?? null)
+    window.addEventListener(ABRIR_COCHE, f)
+    return () => window.removeEventListener(ABRIR_COCHE, f)
+  }, [])
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('pm:coche-abierto', { detail: { id: selectedCarId } }))
+  }, [selectedCarId])
 
   const loadCars = async () => {
     try {
@@ -236,32 +267,14 @@ export default function Dashboard({ user, onToast }) {
     if (!car) { setSelectedCarId(null); return null }
     return (
       <div style={css.container}>
-        <CarDetail car={car} onBack={() => { setSelectedCarId(null); loadCars() }} onCarUpdated={loadCars} onToast={onToast} />
+        <Entra key={car.id}>
+          <CarDetail car={car} onBack={() => { setSelectedCarId(null); loadCars() }} onCarUpdated={loadCars} onToast={onToast} />
+        </Entra>
       </div>
     )
   }
 
-  if (loading) return <Loader text={t('common.loading')} />
-
-  /* A partir de 1280 px hay sitio para el raíl y la ficha al lado.
-     Por debajo, la lista de siempre: apretar más solo empeoraría. */
-  if (isDesktop && cars.length > 0) {
-    return (
-      <>
-        <DesktopGarage
-          cars={cars}
-          meta={carMeta}
-          wide={isXWide}
-          context={hasContext}
-          tall={isTall}
-          onAdd={() => setShowNewCar(true)}
-          onOpenFull={(id) => setSelectedCarId(id)}
-          onToast={onToast}
-        />
-        <CarFormModal open={showNewCar} onClose={() => setShowNewCar(false)} onSave={handleAddCar} />
-      </>
-    )
-  }
+  if (loading) return <div style={css.container}><Loader text={t('common.loading')} /></div>
 
   const needAttention = cars.filter(c => {
     const { overdue, warn } = healthScore((carMeta[c.id] || {}).maint, c.current_km)
@@ -270,8 +283,8 @@ export default function Dashboard({ user, onToast }) {
 
   return (
     <div style={css.container}>
-      <div style={{ paddingTop: mob ? 18 : 26, paddingBottom: 40 }}>
-        <SectionHead
+      <Entra style={{ paddingTop: mob ? 18 : 30, paddingBottom: 40 }}>
+        <PageHead
           title={t('dash.title')}
           sub={cars.length === 0
             ? t('dash.noneYet')
@@ -282,17 +295,14 @@ export default function Dashboard({ user, onToast }) {
                   : needAttention === 1 ? t('dash.needAttention1') : t('dash.needAttention', { n: needAttention }),
               ].join(' · ')}
           action={
-            <button onClick={() => setShowNewCar(true)} style={css.btn()}>
-              <Plus size={14} /> {t('common.add')}
+            <button onClick={() => setShowNewCar(true)} style={css.btnOutline}>
+              <Plus size={15} /> {t('common.add')}
             </button>
           }
         />
 
         {cars.length === 0 ? (
-          <div style={{
-            border: `1px solid ${theme.border}`, background: theme.card,
-            padding: 44, textAlign: 'center',
-          }}>
+          <div style={{ ...css.card, padding: 44, textAlign: 'center' }}>
             <Car size={32} color={theme.mutedLight} strokeWidth={1.5} />
             <p style={{ ...css.lbl, marginTop: 14 }}>{t('dash.empty')}</p>
             <button onClick={() => setShowNewCar(true)} style={{ ...css.btn(), marginTop: 16 }}>
@@ -300,9 +310,10 @@ export default function Dashboard({ user, onToast }) {
             </button>
           </div>
         ) : (
+          <>
           <div style={{
-            display: 'grid', gap: 10,
-            gridTemplateColumns: mob ? '1fr' : 'repeat(auto-fill, minmax(330px, 1fr))',
+            display: 'grid', gap: 12,
+            gridTemplateColumns: mob ? 'minmax(0, 1fr)' : 'repeat(auto-fit, minmax(380px, 1fr))',
           }}>
             {cars.map(car => (
               <VehicleCard
@@ -315,8 +326,10 @@ export default function Dashboard({ user, onToast }) {
               />
             ))}
           </div>
+          <Pendientes cars={cars} meta={carMeta} onOpen={id => setSelectedCarId(id)} />
+          </>
         )}
-      </div>
+      </Entra>
       <CarFormModal open={showNewCar} onClose={() => setShowNewCar(false)} onSave={handleAddCar} />
     </div>
   )
