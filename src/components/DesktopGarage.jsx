@@ -323,8 +323,8 @@ function CondensedCard({ car, data, onOpenFull, onEdit, wide, context, rows }) {
                     background: on ? theme.card : 'transparent', border: 'none',
                     borderBottom: `2px solid ${on ? theme.accent : 'transparent'}`,
                     color: on ? theme.accent : theme.mutedLight, cursor: 'pointer',
-                    fontFamily: FONT.mono, fontSize: 11, fontWeight: 500,
-                    letterSpacing: '0.13em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+                    fontFamily: FONT.sans, fontSize: 13, fontWeight: 500,
+                    letterSpacing: 0, textTransform: 'none', whiteSpace: 'nowrap',
                   }}>
                     <Icon size={13} /> {x.label}
                     {x.badge != null && (

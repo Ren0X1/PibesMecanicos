@@ -199,9 +199,9 @@ function GroupDetail({ group, user, onBack, onToast, isMobile, split }) {
               return (
                 <div key={m.id} style={{ display: 'flex', justifyContent: isMe ? 'flex-end' : 'flex-start', marginBottom: 8 }}>
                   <div style={{
-                    maxWidth: '75%', padding: '8px 12px', borderRadius: 0,
+                    maxWidth: '75%', padding: '8px 12px', 
                     background: isMe ? theme.accent : theme.bg,
-                    color: isMe ? '#000' : theme.text,
+                    color: isMe ? theme.accentInk : theme.text,
                     borderBottomRightRadius: isMe ? 4 : 14, borderBottomLeftRadius: isMe ? 14 : 4,
                   }}>
                     {!isMe && <div style={{ fontSize: 11, fontWeight: 700, color: theme.accent, marginBottom: 2 }}>{m.profiles?.name}</div>}
@@ -289,7 +289,7 @@ function GroupDetail({ group, user, onBack, onToast, isMobile, split }) {
               return (
                 <div key={m.id} style={{ ...css.card, padding: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{ background: isGroupOwner ? theme.accentSoft : theme.bg, borderRadius: 0, padding: 8, display: 'flex' }}>
+                    <div style={{ background: isGroupOwner ? theme.accentSoft : theme.bg, padding: 8, display: 'flex' }}>
                       {isGroupOwner ? <Crown size={16} color={theme.accent} /> : <Users size={16} color={theme.muted} />}
                     </div>
                     <div>
@@ -344,7 +344,7 @@ function GroupDetail({ group, user, onBack, onToast, isMobile, split }) {
                       <span style={{ fontWeight: 600 }}>{p.name}</span>
                       <span style={{ color: theme.muted, fontSize: 12, marginLeft: 8 }}>@{p.username}</span>
                     </div>
-                    <button onClick={() => handleInvite(p.id)} style={css.btnSm(theme.accent, '#000')}><Mail size={12} /> {t('grp.invite')}</button>
+                    <button onClick={() => handleInvite(p.id)} style={css.btnSm(theme.accent, theme.accentInk)}><Mail size={12} /> {t('grp.invite')}</button>
                   </div>
                 ))}
               </div>
@@ -403,7 +403,7 @@ function GroupDetail({ group, user, onBack, onToast, isMobile, split }) {
         border: `1px solid ${theme.accent}33`,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div style={{ background: theme.accent, borderRadius: 0, padding: 12, display: 'flex' }}>
+          <div style={{ background: theme.accent, padding: 12, display: 'flex' }}>
             <Users size={24} color="#000" />
           </div>
           <div style={{ flex: 1 }}>
@@ -417,13 +417,13 @@ function GroupDetail({ group, user, onBack, onToast, isMobile, split }) {
       </div>
 
       {/* Tab bar */}
-      <div style={{ display: 'flex', gap: 4, marginBottom: 16, background: theme.bg, borderRadius: 0, padding: 4 }}>
+      <div style={{ display: 'flex', gap: 4, marginBottom: 16, background: theme.bg, padding: 4 }}>
         {tabs.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)} style={{
             display: 'flex', alignItems: 'center', gap: 5, flex: 1, justifyContent: 'center',
             background: tab === t.id ? theme.card : 'transparent', color: tab === t.id ? theme.white : theme.muted,
             border: tab === t.id ? `1px solid ${theme.border}` : '1px solid transparent',
-            borderRadius: 0, padding: isMobile ? '10px 12px' : '9px 16px', cursor: 'pointer', fontWeight: 600, fontSize: 13, fontFamily: 'inherit',
+            padding: isMobile ? '10px 12px' : '9px 16px', cursor: 'pointer', fontWeight: 600, fontSize: 13, fontFamily: 'inherit',
           }}>{t.icon} {t.label}</button>
         ))}
       </div>
@@ -543,7 +543,7 @@ export default function Groups({ user, onToast }) {
                 }}>
                   <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>{inv.groups?.name}</div>
                   <div style={{ display: 'flex', gap: 6 }}>
-                    <button onClick={() => handleAcceptInvite(inv)} style={css.btnSm(theme.green, '#fff')}>
+                    <button onClick={() => handleAcceptInvite(inv)} style={css.btnSm(theme.green, theme.card)}>
                       <Check size={11} /> {t('common.join')}
                     </button>
                     <button onClick={() => handleRejectInvite(inv)} style={css.btnSm(theme.redSoft, theme.red)}>
@@ -649,7 +649,7 @@ export default function Groups({ user, onToast }) {
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <div style={{ background: theme.accent, borderRadius: 0, padding: 10, display: 'flex' }}>
+                      <div style={{ background: theme.accent, padding: 10, display: 'flex' }}>
                         <Sparkles size={20} color="#000" />
                       </div>
                       <div>
@@ -660,7 +660,7 @@ export default function Groups({ user, onToast }) {
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <button onClick={() => handleAcceptInvite(inv)} style={css.btn(theme.green, '#fff')}>
+                      <button onClick={() => handleAcceptInvite(inv)} style={css.btn(theme.green, theme.card)}>
                         <Check size={14} /> {t('common.join')}
                       </button>
                       <button onClick={() => handleRejectInvite(inv)} style={css.btn(theme.redSoft, theme.red)}>
@@ -677,7 +677,7 @@ export default function Groups({ user, onToast }) {
         {/* My groups */}
         {groups.length === 0 ? (
           <div style={{ ...css.card, padding: 48, textAlign: 'center' }}>
-            <div style={{ background: theme.accentSoft, borderRadius: 0, padding: 16, display: 'inline-flex', marginBottom: 14 }}>
+            <div style={{ background: theme.accentSoft, padding: 16, display: 'inline-flex', marginBottom: 14 }}>
               <Users size={36} color={theme.accent} />
             </div>
             <h3 style={{ ...css.h3, marginBottom: 6 }}>{t('grp.none')}</h3>
@@ -701,7 +701,7 @@ export default function Groups({ user, onToast }) {
                   onMouseEnter={e => { e.currentTarget.style.borderColor = theme.accent; e.currentTarget.style.transform = 'translateY(-2px)' }}
                   onMouseLeave={e => { e.currentTarget.style.borderColor = theme.border; e.currentTarget.style.transform = 'translateY(0)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-                    <div style={{ background: theme.accentSoft, borderRadius: 0, padding: 11, display: 'flex' }}>
+                    <div style={{ background: theme.accentSoft, padding: 11, display: 'flex' }}>
                       <Users size={22} color={theme.accent} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>

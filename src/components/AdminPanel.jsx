@@ -213,7 +213,7 @@ export default function AdminPanel({ user, onToast, onMaintenanceChange, initial
               justifyContent: two ? 'flex-start' : 'center', minWidth: 0,
               background: tab === t.id ? theme.card : 'transparent', color: tab === t.id ? theme.text : theme.muted,
               border: tab === t.id ? `1px solid ${theme.border}` : '1px solid transparent',
-              borderRadius: 0, padding: mob ? '8px 4px' : '10px 12px', cursor: 'pointer', fontWeight: 600,
+              padding: mob ? '8px 4px' : '10px 12px', cursor: 'pointer', fontWeight: 600,
               fontSize: mob ? 12 : 13, fontFamily: 'inherit', whiteSpace: 'nowrap',
               textAlign: 'left',
             }}>
@@ -221,7 +221,7 @@ export default function AdminPanel({ user, onToast, onMaintenanceChange, initial
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: two ? 1 : 'none' }}>{t.label}</span>
               {t.badge && (
                 <span style={{
-                  background: theme.red, color: '#fff', borderRadius: 0, minWidth: 17, height: 17,
+                  background: theme.red, color: theme.card, minWidth: 17, height: 17,
                   padding: '0 5px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                   fontSize: 10, fontWeight: 800, flexShrink: 0,
                 }}>{t.badge}</span>
@@ -357,7 +357,7 @@ export default function AdminPanel({ user, onToast, onMaintenanceChange, initial
                   }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
-                        <div style={{ background: isAdminUser ? theme.accentSoft : theme.bg, borderRadius: 0, padding: 9, display: 'flex', flexShrink: 0 }}>
+                        <div style={{ background: isAdminUser ? theme.accentSoft : theme.bg, padding: 9, display: 'flex', flexShrink: 0 }}>
                           {isAdminUser ? <ShieldCheck size={18} color={theme.accent} /> : <Users size={18} color={theme.muted} />}
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -445,7 +445,7 @@ export default function AdminPanel({ user, onToast, onMaintenanceChange, initial
                   {['user', 'admin'].map(r => (
                     <button key={r} type="button" onClick={() => setEditForm(p => ({ ...p, role: r }))} style={{
                       ...css.btn(editForm.role === r ? (r === 'admin' ? theme.accent : theme.green) : theme.bg,
-                                 editForm.role === r ? '#000' : theme.muted),
+                                 editForm.role === r ? theme.card : theme.muted),
                       flex: 1, justifyContent: 'center',
                       border: `1px solid ${editForm.role === r ? (r === 'admin' ? theme.accent : theme.green) : theme.border}`,
                     }}>{r === 'admin' ? t('adm.roleAdmin') : t('adm.roleUser')}</button>
@@ -495,7 +495,7 @@ export default function AdminPanel({ user, onToast, onMaintenanceChange, initial
                   <div key={g.id} style={{ ...css.card, padding: mob ? 14 : 18, marginBottom: 0 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div style={{ background: theme.yellowSoft, borderRadius: 0, padding: 10, display: 'flex' }}>
+                        <div style={{ background: theme.yellowSoft, padding: 10, display: 'flex' }}>
                           <Users size={20} color={theme.yellow} />
                         </div>
                         <div>
@@ -506,7 +506,7 @@ export default function AdminPanel({ user, onToast, onMaintenanceChange, initial
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: 8 }}>
-                        <button onClick={() => handleApproveGroup(g)} style={css.btn(theme.green, '#fff')}>
+                        <button onClick={() => handleApproveGroup(g)} style={css.btn(theme.green, theme.card)}>
                           <Check size={14} /> {t('adm.approve')}
                         </button>
                         <button onClick={() => handleRejectGroup(g)} style={css.btn(theme.redSoft, theme.red)}>

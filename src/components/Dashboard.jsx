@@ -36,8 +36,8 @@ function CarFormModal({ open, onClose, onSave }) {
                 borderLeft: i > 0 ? `1px solid ${theme.border}` : 'none',
                 background: on ? theme.accent : 'transparent',
                 color: on ? theme.accentInk : theme.muted,
-                fontFamily: FONT.mono, fontSize: 10, fontWeight: 500,
-                letterSpacing: '0.14em', textTransform: 'uppercase',
+                fontFamily: FONT.sans, fontSize: 13, fontWeight: 500,
+                letterSpacing: 0, textTransform: 'none',
               }}>{v.label}</button>
             )
           })}
@@ -143,7 +143,7 @@ function VehicleCard({ car, meta, onOpen, onDelete, mob }) {
       </div>
 
       <div style={{
-        ...css.lbl, letterSpacing: '0.12em', marginTop: 7,
+        ...css.lbl, letterSpacing: 0, marginTop: 7,
         display: 'flex', gap: 10, flexWrap: 'wrap',
       }}>
         {meta1.map((x, i) => <span key={i}>{x}</span>)}

@@ -136,26 +136,32 @@ describe('gasto mensual', () => {
   })
 })
 
-describe('tema y acentos', () => {
+describe('tema y color de los datos', () => {
   beforeEach(() => { setAccentId(DEFAULT_ACCENT); setThemeMode('dark') })
 
-  it('el acento por defecto es mandarina', () => {
-    expect(DEFAULT_ACCENT).toBe('mandarina')
-    expect(theme.accent).toBe(ACCENTS.mandarina.dark)
+  it('el color de los datos por defecto es el azul', () => {
+    expect(DEFAULT_ACCENT).toBe('azul')
+    expect(theme.data).toBe(ACCENTS.azul.dark)
   })
 
-  it('cambiar de acento cambia el color al momento', () => {
+  it('cambiar el color cambia los datos al momento', () => {
     setAccentId('turquesa')
     expect(getAccentId()).toBe('turquesa')
-    expect(theme.accent).toBe(ACCENTS.turquesa.dark)
+    expect(theme.data).toBe(ACCENTS.turquesa.dark)
   })
 
-  it('un acento inventado cae al de por defecto', () => {
+  it('el color no toca la interfaz: los botones siguen en tinta', () => {
+    const tinta = theme.accent
+    setAccentId('frambuesa')
+    expect(theme.accent).toBe(tinta)
+  })
+
+  it('un color inventado cae al de por defecto', () => {
     setAccentId('inexistente')
     expect(getAccentId()).toBe(DEFAULT_ACCENT)
   })
 
-  it('cada acento tiene versión clara y oscura distintas', () => {
+  it('cada color tiene versión clara y oscura distintas', () => {
     for (const [id, a] of Object.entries(ACCENTS)) {
       expect(a.dark, id).toMatch(/^#[0-9a-f]{6}$/i)
       expect(a.light, id).toMatch(/^#[0-9a-f]{6}$/i)
@@ -163,15 +169,16 @@ describe('tema y acentos', () => {
     }
   })
 
-  it('el tema claro cambia el fondo y el acento', () => {
-    const oscuro = { bg: theme.bg, accent: theme.accent }
+  it('el tema claro cambia el fondo, la tinta y el color de los datos', () => {
+    const oscuro = { bg: theme.bg, accent: theme.accent, data: theme.data }
     setThemeMode('light')
     expect(getThemeMode()).toBe('light')
     expect(theme.bg).not.toBe(oscuro.bg)
     expect(theme.accent).not.toBe(oscuro.accent)
+    expect(theme.data).not.toBe(oscuro.data)
   })
 
-  it('la paleta de gráficas sigue al acento', async () => {
+  it('la paleta de gráficas sigue al color de los datos', async () => {
     const { css } = await import('../src/lib/theme.js')
     setAccentId('mandarina')
     const a = css.chartColors[0]

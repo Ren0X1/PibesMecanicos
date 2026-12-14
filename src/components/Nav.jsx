@@ -24,7 +24,7 @@ export function Brand({ size = 27, fontSize = 13.5 }) {
       <Mark size={size} />
       <span style={{
         fontFamily: FONT.display, fontSize, letterSpacing: '-0.02em',
-        textTransform: 'uppercase', whiteSpace: 'nowrap', color: theme.white,
+        textTransform: 'none', whiteSpace: 'nowrap', color: theme.white,
       }}>Pibes Mecánicos</span>
     </div>
   )
@@ -96,8 +96,8 @@ export default function Nav({ user, view, setView, onLogout, dataVersion, onTogg
                 borderRight: i < tabs.length - 1 ? `1px solid ${theme.border}` : 'none',
                 padding: '11px 0 13px', minHeight: 56, justifyContent: 'center', cursor: 'pointer',
                 color: on ? theme.accent : theme.mutedLight,
-                fontFamily: FONT.mono, fontSize: 10, fontWeight: 500,
-                letterSpacing: '0.1em', textTransform: 'uppercase',
+                fontFamily: FONT.sans, fontSize: 13, fontWeight: 500,
+                letterSpacing: 0, textTransform: 'none',
               }}>
                 {on && <span style={{
                   position: 'absolute', top: 0, left: 0, right: 0,
@@ -136,8 +136,8 @@ export default function Nav({ user, view, setView, onLogout, dataVersion, onTogg
                 borderBottom: `2px solid ${on ? theme.accent : 'transparent'}`,
                 cursor: 'pointer', whiteSpace: 'nowrap',
                 color: on ? theme.accent : theme.mutedLight,
-                fontFamily: FONT.mono, fontSize: 11, fontWeight: 500,
-                letterSpacing: '0.13em', textTransform: 'uppercase',
+                fontFamily: FONT.sans, fontSize: 13, fontWeight: 500,
+                letterSpacing: 0, textTransform: 'none',
               }}>
                 <Icon size={15} strokeWidth={1.8} /> {t.label}
               </button>
@@ -146,7 +146,7 @@ export default function Nav({ user, view, setView, onLogout, dataVersion, onTogg
         </div>
 
         <div style={{ ...css.flex, gap: 12, flexShrink: 0 }}>
-          <span style={{ ...css.lbl, letterSpacing: '0.13em' }}>{user.name}</span>
+          <span style={{ ...css.lbl, letterSpacing: 0 }}>{user.name}</span>
           <button onClick={onToggleTheme} title={isDark ? t('nav.lightMode') : t('nav.darkMode')} style={iconBtn}>
             {isDark ? <Sun size={17} /> : <Moon size={17} />}
           </button>

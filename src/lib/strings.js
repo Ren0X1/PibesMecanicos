@@ -547,6 +547,7 @@ export const STRINGS = {
   'rem.reopened':    { en: 'Reminder reopened', es: 'Recordatorio reabierto', zh: '提醒已重新打开', de: 'Erinnerung wieder geöffnet', fr: 'Rappel rouvert', ru: 'Напоминание возобновлено' },
   'adm.overdueShort':{ en: 'Over.', es: 'Venc.', zh: '逾期', de: 'Überf.', fr: 'Retard', ru: 'Проср.' },
   // ══════════════════════════ NOMBRES DE LOS ACENTOS ══════════════════════════
+  'accent.azul':      { en: 'Blue', es: 'Azul', zh: '蓝色', de: 'Blau', fr: 'Bleu', ru: 'Синий' },
   'accent.mandarina': { en: 'Tangerine', es: 'Mandarina', zh: '橘色', de: 'Mandarine', fr: 'Mandarine', ru: 'Мандарин' },
   'accent.turquesa':  { en: 'Turquoise', es: 'Turquesa', zh: '绿松石', de: 'Türkis', fr: 'Turquoise', ru: 'Бирюза' },
   'accent.manzana':   { en: 'Apple', es: 'Manzana', zh: '苹果绿', de: 'Apfelgrün', fr: 'Pomme', ru: 'Яблоко' },

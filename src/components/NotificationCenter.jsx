@@ -179,8 +179,8 @@ export default function NotificationCenter({ userId, isMobile, dataVersion }) {
         {totalCount > 0 && (
           <span style={{
             position: 'absolute', top: -2, right: -4,
-            background: badgeColor, color: '#000',
-            borderRadius: 0, minWidth: 18, height: 18,
+            background: badgeColor, color: theme.card,
+            minWidth: 18, height: 18,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 10, fontWeight: 800, padding: '0 4px',
           }}>
@@ -196,7 +196,7 @@ export default function NotificationCenter({ userId, isMobile, dataVersion }) {
           width: isMobile ? 'calc(100vw - 32px)' : 380,
           maxHeight: '70vh', overflowY: 'auto',
           background: theme.card, border: `1px solid ${theme.border}`,
-          borderRadius: 0, boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+          boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
           zIndex: 200,
           ...(isMobile ? { right: -60 } : {}),
         }}>

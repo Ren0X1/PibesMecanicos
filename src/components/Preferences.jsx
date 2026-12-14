@@ -99,7 +99,7 @@ export function AccentPicker({ value, onChange, mode }) {
                 {on && <Check size={14} color={isLight ? '#fff' : theme.bg} strokeWidth={3} />}
               </span>
               <span style={{
-                ...css.lbl, fontSize: 7.5, letterSpacing: '0.1em',
+                ...css.lbl, fontSize: 7.5, letterSpacing: 0,
                 color: on ? theme.white : theme.mutedLight,
                 overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%', whiteSpace: 'nowrap',
               }}>{name}</span>

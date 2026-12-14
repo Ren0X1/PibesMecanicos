@@ -56,7 +56,7 @@ function TodoFormModal({ open, onClose, onSave, initial }) {
         <div style={{ display: 'flex', gap: 6 }}>
           {PRIORITIES.map(p => (
             <button key={p.value} type="button" onClick={() => set('priority', p.value)} style={{
-              ...css.btn(form.priority === p.value ? p.color : theme.bg, form.priority === p.value ? '#000' : theme.muted),
+              ...css.btn(form.priority === p.value ? p.color : theme.bg, form.priority === p.value ? theme.card : theme.muted),
               flex: 1, justifyContent: 'center',
               border: `1px solid ${form.priority === p.value ? p.color : theme.border}`,
               fontSize: 13, padding: '8px 6px',

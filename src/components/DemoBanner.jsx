@@ -46,8 +46,8 @@ export default function DemoBanner({ onReset }) {
     cursor: 'pointer', flexShrink: 0,
     display: 'inline-flex', alignItems: 'center', gap: 6,
     padding: '4px 9px', minHeight: 26,
-    fontFamily: FONT.mono, fontSize: 10.5, fontWeight: 600,
-    letterSpacing: '0.14em', textTransform: 'uppercase',
+    fontFamily: FONT.sans, fontSize: 13, fontWeight: 500,
+    letterSpacing: 0, textTransform: 'none',
     whiteSpace: 'nowrap',
   }
 
@@ -64,8 +64,8 @@ export default function DemoBanner({ onReset }) {
         <FlaskConical size={13} strokeWidth={2.2} style={{ flexShrink: 0 }} />
 
         <span style={{
-          fontFamily: FONT.mono, fontSize: 11, fontWeight: 600,
-          letterSpacing: '0.16em', textTransform: 'uppercase',
+          fontFamily: FONT.sans, fontSize: 13, fontWeight: 500,
+          letterSpacing: 0, textTransform: 'none',
           flex: 1, minWidth: 0,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>

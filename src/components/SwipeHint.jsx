@@ -46,8 +46,8 @@ export default function SwipeHint() {
       <ChevronLeft size={15} color={theme.accent} />
       <span style={{
         flex: 1, textAlign: 'center', color: theme.text,
-        fontFamily: FONT.mono, fontSize: 11, fontWeight: 500,
-        letterSpacing: '0.14em', textTransform: 'uppercase',
+        fontFamily: FONT.sans, fontSize: 13, fontWeight: 500,
+        letterSpacing: 0, textTransform: 'none',
       }}>{t('swipe.hint')}</span>
       <ChevronRight size={15} color={theme.accent} />
     </div>

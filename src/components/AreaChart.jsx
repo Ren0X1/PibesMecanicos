@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, useRef } from 'react'
+import { useId, useMemo, useState, useRef, useEffect } from 'react'
 import { theme, css } from '../lib/theme.js'
 import { t, useLang, fmtMoney, fmtMonth } from '../lib/i18n.js'
 
@@ -10,11 +10,14 @@ import { t, useLang, fmtMoney, fmtMonth } from '../lib/i18n.js'
    gasto de taller. Con una sola se vería la tendencia pero se
    perdería el desglose, que es la mitad de la historia.
 
-   Detrás va una copia desenfocada del propio dibujo. No es
-   adorno: el contorno solo, sobre grafito, se queda plano y el
-   halo le devuelve el cuerpo. Se hace con feGaussianBlur dentro
-   del SVG, así que no cuesta una capa de más ni depende de
-   backdrop-filter.
+   Arriba va el color de los datos; abajo, el combustible en gris.
+   Acero le ponía detrás una copia desenfocada (un halo); en el
+   libro claro no hace falta y se ha quitado.
+
+   La primera vez que aparece, la línea se dibuja de izquierda a
+   derecha y el área se rellena después. Al mover el puntero, la
+   guía, el punto y la etiqueta se deslizan de un mes al siguiente
+   en vez de saltar.
 
    Al pasar el ratón —o el dedo— sale una guía vertical con el mes
    y las cifras. El puntero se reparte en tantas franjas como
@@ -38,7 +41,7 @@ export default function AreaChart({
   upperColor,
   lowerLabel,
   upperLabel,
-  glow = true,
+  glow = false,
   interactive = true,
   format = fmtMoney,
 }) {
@@ -47,8 +50,22 @@ export default function AreaChart({
   const [active, setActive] = useState(null)
   const wrap = useRef(null)
 
-  const low = lowerColor || theme.green
-  const up = upperColor || theme.accent
+  const low = lowerColor || theme.mutedLight
+  const up = upperColor || theme.data
+  const lineaRef = useRef(null)
+  const areaRef = useRef(null)
+
+  /* M7 · la línea se dibuja al aparecer. El patrón de trazo existe
+     solo mientras se anima: con vector-effect, dejarlo puesto en
+     reposo deja huecos en la línea. */
+  useEffect(() => {
+    const linea = lineaRef.current, area = areaRef.current
+    if (!linea || typeof linea.animate !== 'function') return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    linea.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }],
+      { duration: 900, easing: 'cubic-bezier(.16,1,.3,1)' })
+    area?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 450, easing: 'ease', fill: 'backwards' })
+  }, [])
 
   const { slots, avgY, area, areaLine, areaLow, areaLineLow, hasSplit } = useMemo(() => {
     const totals = data.map(d => d.total || 0)
@@ -112,20 +129,21 @@ export default function AreaChart({
     if (e.touches[0]) setActive(pick(e.touches[0].clientX))
   }
 
-  const layer = (
+  const layer = (dibujo) => (
     <>
-      <polygon points={area} fill={`url(#a-${uid})`} />
-      <polyline points={areaLine} fill="none" stroke={up} strokeWidth="2"
+      <g ref={dibujo ? areaRef : undefined}>
+        <polygon points={area} fill={`url(#a-${uid})`} />
+        {hasSplit && <polygon points={areaLow} fill={`url(#b-${uid})`} />}
+      </g>
+      <polyline ref={dibujo ? lineaRef : undefined} pathLength="1" points={areaLine} fill="none" stroke={up} strokeWidth="2"
         vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
       {hasSplit && (
-        <>
-          <polygon points={areaLow} fill={`url(#b-${uid})`} />
-          <polyline points={areaLineLow} fill="none" stroke={low} strokeWidth="1.6"
-            vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
-        </>
+        <polyline points={areaLineLow} fill="none" stroke={low} strokeWidth="1.6"
+          vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
       )}
     </>
   )
+  const desliza = 'left .16s cubic-bezier(.22,1,.36,1), top .16s cubic-bezier(.22,1,.36,1), transform .16s cubic-bezier(.22,1,.36,1)'
 
   /* En un gráfico bajo —la columna de contexto, la miniatura de la
      tarjeta— el desglose no cabe, así que ahí el aviso se queda en
@@ -152,16 +170,16 @@ export default function AreaChart({
               <feGaussianBlur stdDeviation="1.6" />
             </filter>
             <linearGradient id={`a-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={up} stopOpacity="0.45" />
-              <stop offset="100%" stopColor={up} stopOpacity="0.03" />
+              <stop offset="0%" stopColor={up} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={up} stopOpacity="0.02" />
             </linearGradient>
             <linearGradient id={`b-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={low} stopOpacity="0.42" />
-              <stop offset="100%" stopColor={low} stopOpacity="0.06" />
+              <stop offset="0%" stopColor={low} stopOpacity="0.28" />
+              <stop offset="100%" stopColor={low} stopOpacity="0.04" />
             </linearGradient>
           </defs>
 
-          {glow && <g filter={`url(#blur-${uid})`} opacity="0.5">{layer}</g>}
+          {glow && <g filter={`url(#blur-${uid})`} opacity="0.5">{layer(false)}</g>}
 
           {showAverage && (
             <line x1="0" y1={avgY} x2="100" y2={avgY}
@@ -169,22 +187,23 @@ export default function AreaChart({
               vectorEffect="non-scaling-stroke" opacity="0.7" />
           )}
 
-          {layer}
-
-          {sel && (
-            <line x1={sel.cx} y1="0" x2={sel.cx} y2={BASE}
-              stroke={theme.white} strokeWidth="1" opacity="0.4"
-              vectorEffect="non-scaling-stroke" />
-          )}
+          {layer(true)}
 
           <line x1="0" y1={BASE} x2="100" y2={BASE}
             stroke={theme.border} strokeWidth="1" vectorEffect="non-scaling-stroke" />
         </svg>
 
+        {/* La guía va en HTML para poder deslizarse de un mes a otro. */}
+        {sel && (
+          <span style={{
+            position: 'absolute', left: `${sel.cx}%`, top: 0, height: `${BASE}%`, width: 1,
+            background: theme.rule, pointerEvents: 'none', transition: desliza,
+          }} />
+        )}
         {sel && (
           <>
-            <Dot x={sel.cx} y={sel.yTop} color={up} />
-            {hasSplit && sel.total > 0 && <Dot x={sel.cx} y={sel.yLow} color={low} />}
+            <Dot x={sel.cx} y={sel.yTop} color={up} transition={desliza} />
+            {hasSplit && sel.total > 0 && <Dot x={sel.cx} y={sel.yLow} color={low} transition={desliza} />}
           </>
         )}
 
@@ -194,9 +213,10 @@ export default function AreaChart({
             left: `${sel.cx}%`,
             top: compact ? 1 : 6,
             transform: `translateX(${sel.cx > 62 ? 'calc(-100% - 7px)' : sel.cx < 38 ? '7px' : '-50%'})`,
-            background: theme.bg,
-            border: `1px solid ${theme.rule}`,
+            background: theme.card,
+            border: `1px solid ${theme.border}`, borderRadius: 6,
             padding: compact ? '4px 7px' : '7px 9px',
+            transition: desliza,
             pointerEvents: 'none',
             whiteSpace: 'nowrap',
             zIndex: 3,
@@ -239,10 +259,10 @@ export default function AreaChart({
 
 /* El punto va en HTML: dentro del SVG, con el lienzo estirado a lo
    ancho, un círculo saldría hecho un óvalo. */
-function Dot({ x, y, color }) {
+function Dot({ x, y, color, transition }) {
   return (
     <span style={{
-      position: 'absolute', left: `${x}%`, top: `${y}%`,
+      position: 'absolute', left: `${x}%`, top: `${y}%`, transition,
       width: 6, height: 6, marginLeft: -3, marginTop: -3,
       borderRadius: '50%', background: color,
       boxShadow: `0 0 0 2px ${theme.bg}`,
@@ -254,7 +274,7 @@ function Dot({ x, y, color }) {
 function Row({ color, label, value }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-      <span style={{ width: 6, height: 6, background: color, flexShrink: 0 }} />
+      <span style={{ width: 6, height: 6, borderRadius: 2, background: color, flexShrink: 0 }} />
       <span style={{ ...css.lbl, fontSize: 10, flex: 1 }}>{label}</span>
       <span style={{ ...css.num, fontSize: 10.5, color: theme.text }}>{value}</span>
     </div>

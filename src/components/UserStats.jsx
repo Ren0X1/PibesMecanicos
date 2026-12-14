@@ -13,12 +13,12 @@ import { t, useLang, fmtNum, fmtMoney, fmtMonth } from '../lib/i18n.js'
 /* Mantenimiento y combustible son las dos series de todas las
    gráficas. Se les da color fijo dentro del tema para que
    signifiquen lo mismo en toda la aplicación. */
-const SERIES = { maint: () => theme.accent, fuel: () => theme.green }
+const SERIES = { maint: () => theme.data, fuel: () => theme.mutedLight }
 
 /* Los trozos del reparto por vehículo: el acento, cada vez más
    apagado. Un solo color, como pide Acero; el orden ya va de mayor
    a menor, así que el más fuerte es el que más gasta. */
-const repartoTono = (i) => theme.accent + ['', 'B3', '73', '40'][Math.min(i, 3)]
+const repartoTono = (i) => i === 0 ? theme.data : [theme.mutedLight, theme.rule, theme.border][Math.min(i, 3) - 1]
 
 export default function UserStats({ user, onToast }) {
   useLang()
@@ -185,8 +185,8 @@ export default function UserStats({ user, onToast }) {
             {/* Summary stats */}
             <div style={{ display: 'grid', gridTemplateColumns: mob ? '1fr 1fr' : 'repeat(4, 1fr)', gap: mob ? 8 : 12, marginBottom: 16 }}>
               <Stat icon={<Euro size={15} />} label={t('stats.totalSpend')} value={fmtMoney(stats.grandTotal)} />
-              <Stat icon={<Wrench size={15} />} label={t('common.maintenance')} value={fmtMoney(stats.totalMaint)} color={theme.accent} />
-              <Stat icon={<Fuel size={15} />} label={t('common.fuel')} value={fmtMoney(stats.totalFuel)} color={theme.green} />
+              <Stat icon={<Wrench size={15} />} label={t('common.maintenance')} value={fmtMoney(stats.totalMaint)} />
+              <Stat icon={<Fuel size={15} />} label={t('common.fuel')} value={fmtMoney(stats.totalFuel)} />
               <Stat icon={<Gauge size={15} />} label={t('stats.totalKm')} value={fmtNum(stats.totalKm)} />
             </div>
 
@@ -269,13 +269,13 @@ export default function UserStats({ user, onToast }) {
                     <div key={v.id} style={{ padding: '12px 14px', borderBottom: `1px solid ${theme.border}` }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                         <span style={{ fontWeight: 700, fontSize: 14 }}>{v.name}</span>
-                        <span style={{ ...css.num, fontWeight: 700, color: theme.accent, fontSize: 14 }}>{fmtMoney(v.total)}</span>
+                        <span style={{ ...css.num, fontWeight: 700, color: theme.white, fontSize: 14 }}>{fmtMoney(v.total)}</span>
                       </div>
                       <div style={{ ...css.lbl, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                         <span>{v.plate}</span>
                         <span>{fmtNum(v.km)} {t('common.km')}</span>
-                        <span style={{ color: theme.accent }}>{t('common.maintenance')} {fmtMoney(v.maint)}</span>
-                        <span style={{ color: theme.green }}>{t('common.fuel')} {fmtMoney(v.fuel)}</span>
+                        <span style={{ color: theme.muted }}>{t('common.maintenance')} {fmtMoney(v.maint)}</span>
+                        <span style={{ color: theme.muted }}>{t('common.fuel')} {fmtMoney(v.fuel)}</span>
                       </div>
                     </div>
                   ))}
@@ -296,8 +296,8 @@ export default function UserStats({ user, onToast }) {
                           <td style={{ ...css.td, fontWeight: 600 }}>{v.name}</td>
                           <td style={{ ...css.td, color: theme.muted }}>{v.plate}</td>
                           <td style={{ ...css.td, ...css.num, textAlign: 'right' }}>{fmtNum(v.km)}</td>
-                          <td style={{ ...css.td, ...css.num, textAlign: 'right', color: theme.accent }}>{fmtMoney(v.maint)}</td>
-                          <td style={{ ...css.td, ...css.num, textAlign: 'right', color: theme.green }}>{fmtMoney(v.fuel)}</td>
+                          <td style={{ ...css.td, ...css.num, textAlign: 'right', color: theme.white }}>{fmtMoney(v.maint)}</td>
+                          <td style={{ ...css.td, ...css.num, textAlign: 'right', color: theme.text }}>{fmtMoney(v.fuel)}</td>
                           <td style={{ ...css.td, ...css.num, textAlign: 'right', fontWeight: 700 }}>{fmtMoney(v.total)}</td>
                           <td style={{ ...css.td, ...css.num, textAlign: 'right', color: theme.muted }}>
                             {v.km > 0 ? fmtMoney((v.total / v.km) * 100, 2) : '—'}
@@ -307,8 +307,8 @@ export default function UserStats({ user, onToast }) {
                       <tr style={{ background: theme.bg }}>
                         <td style={{ ...css.td, ...css.lbl, color: theme.white }} colSpan={2}>{t('common.total')}</td>
                         <td style={{ ...css.td, ...css.num, textAlign: 'right', fontWeight: 700 }}>{fmtNum(stats.totalKm)}</td>
-                        <td style={{ ...css.td, ...css.num, textAlign: 'right', fontWeight: 700, color: theme.accent }}>{fmtMoney(stats.totalMaint)}</td>
-                        <td style={{ ...css.td, ...css.num, textAlign: 'right', fontWeight: 700, color: theme.green }}>{fmtMoney(stats.totalFuel)}</td>
+                        <td style={{ ...css.td, ...css.num, textAlign: 'right', fontWeight: 600, color: theme.white }}>{fmtMoney(stats.totalMaint)}</td>
+                        <td style={{ ...css.td, ...css.num, textAlign: 'right', fontWeight: 600, color: theme.white }}>{fmtMoney(stats.totalFuel)}</td>
                         <td style={{ ...css.td, ...css.num, textAlign: 'right', fontWeight: 700, color: theme.white }}>{fmtMoney(stats.grandTotal)}</td>
                         <td style={{ ...css.td, ...css.num, textAlign: 'right', fontWeight: 700, color: theme.muted }}>
                           {stats.totalKm > 0 ? fmtMoney((stats.grandTotal / stats.totalKm) * 100, 2) : '—'}
@@ -361,7 +361,7 @@ export default function UserStats({ user, onToast }) {
                           <div key={v.name} title={`${v.name} · ${fmtMoney(v.value)}`} style={{
                             flex: v.value, minWidth: 2, background: tono(i),
                             display: 'flex', alignItems: 'center', padding: '0 10px', overflow: 'hidden',
-                            ...css.num, fontSize: 12.5, fontWeight: 600, color: i < 2 ? theme.accentInk : theme.white,
+                            ...css.num, fontSize: 12.5, fontWeight: 600, color: i === 0 ? theme.card : theme.white,
                           }}>
                             {pct(v) >= 12 ? `${pct(v).toFixed(0)} %` : ''}
                           </div>

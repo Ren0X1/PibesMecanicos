@@ -82,7 +82,7 @@ function ItvFormModal({ open, onClose, onSave, initial, isEditing }) {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {RESULTS.map(r => (
             <button key={r.value} onClick={() => set('result', r.value)} type="button" style={{
-              ...css.btn(form.result === r.value ? r.color : theme.bg, form.result === r.value ? '#000' : theme.muted),
+              ...css.btn(form.result === r.value ? r.color : theme.bg, form.result === r.value ? theme.card : theme.muted),
               flex: 1, justifyContent: 'center', border: `1px solid ${form.result === r.value ? r.color : theme.border}`,
               fontSize: 12, padding: '8px 10px', minWidth: 100,
             }}>{r.label}</button>
@@ -104,11 +104,11 @@ function ItvFormModal({ open, onClose, onSave, initial, isEditing }) {
         <Field label={t('itv.repairedQ')}>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" onClick={() => set('resolved', false)} style={{
-              ...css.btn(!form.resolved ? theme.accent : theme.bg, !form.resolved ? '#000' : theme.muted),
+              ...css.btn(!form.resolved ? theme.accent : theme.bg, !form.resolved ? theme.accentInk : theme.muted),
               flex: 1, justifyContent: 'center', border: `1px solid ${theme.border}`,
             }}>{t('itv.pendingFix')}</button>
             <button type="button" onClick={() => set('resolved', true)} style={{
-              ...css.btn(form.resolved ? theme.green : theme.bg, form.resolved ? '#000' : theme.muted),
+              ...css.btn(form.resolved ? theme.green : theme.bg, form.resolved ? theme.card : theme.muted),
               flex: 1, justifyContent: 'center', border: `1px solid ${theme.border}`,
             }}>{t('itv.repaired')}</button>
           </div>
@@ -200,7 +200,7 @@ export default function ItvCard({ carId, itvRecords, onReload, onToast, isMobile
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: isMobile ? 'flex-start' : 'center', gap: 12, flexDirection: isMobile ? 'column' : 'row' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ background: `${itvStatus.color}18`, borderRadius: 0, padding: 10, display: 'flex' }}>
+            <div style={{ background: `${itvStatus.color}18`, padding: 10, display: 'flex' }}>
               <StatusIcon size={22} color={itvStatus.color} />
             </div>
             <div>
@@ -224,7 +224,7 @@ export default function ItvCard({ carId, itvRecords, onReload, onToast, isMobile
                 <Edit2 size={12} /> {isMobile ? '' : t('common.edit')}
               </button>
             )}
-            <button onClick={openNew} style={css.btnSm(theme.accent, '#000')}>
+            <button onClick={openNew} style={css.btnSm(theme.accent, theme.accentInk)}>
               <Plus size={12} /> {isMobile ? '' : t('common.new')}
             </button>
             {itvRecords.length > 1 && (

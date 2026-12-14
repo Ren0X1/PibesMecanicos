@@ -7,7 +7,7 @@
          hacen la barra de abajo y las cabeceras vale cero y el
          contenido se pega al reloj y al indicador de inicio. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#121213" />
+    <meta name="theme-color" content="#0f1113" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Pibes Mecánicos</title>
@@ -17,14 +17,14 @@
     <meta name="apple-mobile-web-app-title" content="Pibes Mec." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     <script>
       /* Aplica el tema ANTES del primer pintado: si no, al cargar en
          oscuro se ve un fogonazo blanco. */
       (function () {
         try {
           var m = localStorage.getItem('pm_theme') || 'dark';
-          var bg = m === 'light' ? '#f0f0ef' : '#121213';
+          var bg = m === 'light' ? '#f2f4f7' : '#0f1113';
           document.documentElement.setAttribute('data-theme', m);
           document.documentElement.style.background = bg;
           var meta = document.querySelector('meta[name="theme-color"]');
@@ -42,21 +42,25 @@
       @media (min-width: 1800px) { :root { --pm-max: 1760px; } }
 
       body {
-        font-family: Archivo, system-ui, -apple-system, 'Segoe UI', sans-serif;
-        background: #121213;
-        color: #d2d2d5;
+        font-family: Geist, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        font-size: 14px;
+        background: #0f1113;
+        color: #d9d9dc;
         -webkit-font-smoothing: antialiased;
         -webkit-tap-highlight-color: transparent;
         overscroll-behavior: none;
       }
-      html[data-theme="light"] body { background: #f0f0ef; color: #292929; }
+      html[data-theme="light"] body { background: #f2f4f7; color: #1f2023; }
 
       #root { min-height: 100vh; min-height: 100dvh; }
       input, select, button, textarea { font-family: inherit; }
 
-      /* Nada redondeado en toda la interfaz. La única excepción son
-         los indicadores circulares, que lo piden explícitamente. */
-      input, select, textarea, button { border-radius: 0; }
+      /* Las esquinas las pone cada pieza (8 px las tarjetas, 6 px los
+         botones y campos): el navegador no pone ninguna por su cuenta. */
+      input, select, textarea, button { border-radius: 6px; }
+      input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
+        outline: 2px solid currentColor; outline-offset: 2px;
+      }
 
       /* Evita el zoom de iOS al enfocar un campo */
       @media (max-width: 639px) {
@@ -67,23 +71,49 @@
         button[title]:not([style*="flex-direction"]) { min-width: 38px; }
       }
 
-      ::selection { background: rgba(255, 122, 31, 0.30); }
-      html[data-theme="light"] ::selection { background: rgba(168, 74, 12, 0.22); }
+      ::selection { background: rgba(91, 155, 240, 0.30); }
+      html[data-theme="light"] ::selection { background: rgba(29, 95, 191, 0.18); }
 
       ::-webkit-scrollbar { width: 8px; height: 8px; }
       ::-webkit-scrollbar-track { background: transparent; }
-      ::-webkit-scrollbar-thumb { background: #2f2f31; border-radius: 0; }
-      html[data-theme="light"] ::-webkit-scrollbar-thumb { background: #cbcbc8; }
+      ::-webkit-scrollbar-thumb { background: #2f3237; border-radius: 4px; }
+      html[data-theme="light"] ::-webkit-scrollbar-thumb { background: #cfd3d8; }
 
       .tabbar-scroll::-webkit-scrollbar { display: none; }
       .tabbar-scroll { -ms-overflow-style: none; scrollbar-width: none; }
 
       button { user-select: none; -webkit-user-select: none; }
-      button { transition: background .15s, opacity .15s, color .15s; }
-      button:active { opacity: .75; }
+      /* Pulsar: el botón se hunde un poco en 140 ms. Es lo que más se
+         nota de todo el movimiento y lo que menos cuesta. */
+      button { transition: background .15s, opacity .15s, color .15s, transform .14s cubic-bezier(.22,1,.36,1); }
+      button:active:not(:disabled) { transform: scale(.97); }
+      button:disabled { opacity: .5; cursor: default; }
 
       /* Cifras siempre de ancho fijo: las columnas no bailan */
       .num { font-variant-numeric: tabular-nums; }
+
+      /* Las cifras que ruedan (Roll): cada dígito es una columna del
+         0 al 9 pintada con ::before, así el texto real del número es
+         el único que hay en la página (lo leen los lectores y los
+         tests) y la columna es solo dibujo. */
+      .pm-roll-col { display: inline-block; height: 1.15em; line-height: 1.15em; overflow: hidden; vertical-align: bottom; position: relative; }
+      .pm-roll-strip { display: block; }
+      .pm-roll-strip::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; white-space: pre; display: block; }
+      .pm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+      /* El destello de una fila recién guardada. */
+      @keyframes pm-flash { from { background: rgba(127,127,127,.16); } to { background: transparent; } }
+      .pm-flash { animation: pm-flash .9s ease; }
+
+      /* Esqueleto de carga: bloques grises del tamaño del dato, sin brillo. */
+      .pm-sk { display: block; background: #23262b; border-radius: 4px; }
+      html[data-theme="light"] .pm-sk { background: #e7e9ec; }
+
+      /* Quien pide menos movimiento ve todo en su sitio, sin viaje. */
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; transition-delay: 0ms !important; }
+        button:active:not(:disabled) { transform: none; }
+      }
     </style>
   </head>
   <body>

@@ -108,7 +108,7 @@ export default function Login({ onLogin, sinDemo = false }) {
           </div>
           <h1 style={{
             fontFamily: FONT.display, fontSize: 30, lineHeight: 0.95,
-            letterSpacing: '-0.04em', textTransform: 'uppercase', color: theme.white,
+            letterSpacing: '-0.04em', textTransform: 'none', color: theme.white,
           }}>Pibes<br />Mecánicos</h1>
           <p style={{ ...css.lbl, marginTop: 11 }}>{t('login.tagline')}</p>
         </div>

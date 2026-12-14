@@ -84,9 +84,9 @@ export default function ExpenseTab({ maintenance, fuelLogs, jobs = [], vehicleTy
     <div>
       {/* Summary stats */}
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(5, 1fr)', gap: isMobile ? 8 : 12, marginBottom: 20 }}>
-        <Stat icon={<Euro size={18} color={theme.accent} />} label={t('exp.totalSpent')} value={`${grandTotal.toFixed(0)}€`} />
-        <Stat icon={<Euro size={18} color={theme.accent} />} label={t('common.maintenance')} value={`${totalMaint.toFixed(0)}€`} color={theme.accent} />
-        <Stat icon={<Euro size={18} color={theme.green} />} label={t('common.fuel')} value={`${totalFuel.toFixed(0)}€`} color={theme.green} />
+        <Stat icon={<Euro size={18} />} label={t('exp.totalSpent')} value={`${grandTotal.toFixed(0)}€`} />
+        <Stat icon={<Euro size={18} />} label={t('common.maintenance')} value={`${totalMaint.toFixed(0)}€`} />
+        <Stat icon={<Euro size={18} />} label={t('common.fuel')} value={`${totalFuel.toFixed(0)}€`} />
         <Stat icon={<TrendingUp size={18} color={theme.muted} />} label={t('exp.thisYear')} value={`${thisYear.toFixed(0)}€`} color={theme.muted} />
         {/* Por kilómetro salía «0,00 €» en cuanto el coche tenía
             kilómetros: con dos decimales no cabe nada. Cada 100 km
@@ -111,10 +111,10 @@ export default function ExpenseTab({ maintenance, fuelLogs, jobs = [], vehicleTy
         )}
         <div style={{ display: 'flex', gap: 16, justifyContent: 'center', marginTop: 8 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: theme.muted }}>
-            <span style={{ width: 9, height: 9, background: theme.accent, display: 'inline-block' }} /> {t('common.maintenance')}
+            <span style={{ width: 9, height: 9, background: theme.data, display: 'inline-block', borderRadius: 2 }} /> {t('common.maintenance')}
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: theme.muted }}>
-            <span style={{ width: 9, height: 9, background: theme.green, display: 'inline-block' }} /> {t('common.fuel')}
+            <span style={{ width: 9, height: 9, background: theme.mutedLight, display: 'inline-block', borderRadius: 2 }} /> {t('common.fuel')}
           </span>
         </div>
       </div>

@@ -56,7 +56,7 @@ function FuelFormModal({ open, onClose, onSave, carKm }) {
         <div style={{ display: 'flex', gap: 6 }}>
           {MODES.map(m => (
             <button key={m.value} onClick={() => set('driving_mode', m.value)} type="button" style={{
-              ...css.btn(form.driving_mode === m.value ? theme.accent : theme.bg, form.driving_mode === m.value ? '#000' : theme.muted),
+              ...css.btn(form.driving_mode === m.value ? theme.accent : theme.bg, form.driving_mode === m.value ? theme.accentInk : theme.muted),
               flex: 1, justifyContent: 'center', border: `1px solid ${form.driving_mode === m.value ? theme.accent : theme.border}`,
               fontSize: 12, padding: '8px 6px',
             }}>{m.label}</button>
@@ -68,7 +68,7 @@ function FuelFormModal({ open, onClose, onSave, carKm }) {
         <div style={{ display: 'flex', gap: 8 }}>
           {[true, false].map(v => (
             <button key={String(v)} onClick={() => set('full_tank', v)} type="button" style={{
-              ...css.btn(form.full_tank === v ? theme.accent : theme.bg, form.full_tank === v ? '#000' : theme.muted),
+              ...css.btn(form.full_tank === v ? theme.accent : theme.bg, form.full_tank === v ? theme.accentInk : theme.muted),
               flex: 1, justifyContent: 'center', border: `1px solid ${theme.border}`,
             }}>{v ? t('fuelt.yesFull') : t('fuelt.noPartial')}</button>
           ))}
@@ -173,7 +173,7 @@ export default function FuelTab({ carId, carKm, fuelLogs, onReload, onToast, onK
       <div style={{ ...css.card, padding: 0, overflow: 'hidden' }}>
         <div style={{ ...css.flexBetween, padding: isMobile ? '12px 14px' : '16px 20px', borderBottom: `1px solid ${theme.border}` }}>
           <h3 style={css.h3}><Fuel size={16} style={{ marginRight: 6 }} />{t('fuelt.title')}</h3>
-          <button onClick={() => setShowAdd(true)} style={css.btnSm(theme.accent, '#000')}>
+          <button onClick={() => setShowAdd(true)} style={css.btnSm(theme.accent, theme.accentInk)}>
             <Plus size={12} /> {t('common.add')}
           </button>
         </div>

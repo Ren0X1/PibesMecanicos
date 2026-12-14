@@ -1,7 +1,10 @@
 import { useState, useEffect, useCallback, createContext, useContext } from 'react'
 import { CheckCircle, Clock, AlertTriangle, X } from 'lucide-react'
-import { theme, css, FONT } from '../lib/theme.js'
+import { AnimatePresence, animate } from 'motion/react'
+import * as m from 'motion/react-m'
+import { theme, css, FONT, MOTION } from '../lib/theme.js'
 import { t } from '../lib/i18n.js'
+import { Roll, quieto } from './Motion.jsx'
 
 /* ─────────────────────────────────────────────────────────────
    Preguntar antes de lo que no se puede deshacer
@@ -50,7 +53,7 @@ export function ConfirmProvider({ children }) {
             {t('common.cancel')}
           </button>
           <button onClick={() => responder(true)}
-            style={peligro ? css.btn(theme.red, '#fff') : css.btn()}>
+            style={peligro ? css.btn(theme.red, theme.card) : css.btn()}>
             {pregunta?.ok || t('common.confirm')}
           </button>
         </div>
@@ -104,7 +107,14 @@ export function Label({ children, right, style }) {
 export function Gauge({ value = 0, color, size = 38, bg }) {
   const v = Math.max(0, Math.min(100, Math.round(value)))
   const c = color || theme.green
-  const sweep = v * 0.83   // 83 % de la circunferencia = 300°
+  /* Se llena desde cero la primera vez (M1). Quieto, sale lleno. */
+  const [shown, setShown] = useState(() => (quieto() ? v : 0))
+  useEffect(() => {
+    if (quieto()) { setShown(v); return }
+    const ctl = animate(0, v, { duration: MOTION.t.roll, ease: MOTION.ease.expo, onUpdate: x => setShown(x) })
+    return () => ctl.stop()
+  }, [v])
+  const sweep = shown * 0.83   // 83 % de la circunferencia = 300°
   return (
     <div style={{
       position: 'relative', width: size, height: size,
@@ -112,10 +122,10 @@ export function Gauge({ value = 0, color, size = 38, bg }) {
     }}>
       <div style={{
         position: 'absolute', inset: 1, borderRadius: '50%',
-        background: `conic-gradient(from 210deg, ${c} 0 ${sweep}%, ${theme.border} ${sweep}% 83%, transparent 83% 100%)`,
+        background: `conic-gradient(from 210deg, ${c} 0 ${sweep}%, ${theme.raised} ${sweep}% 83%, transparent 83% 100%)`,
       }} />
       <div style={{
-        position: 'absolute', inset: Math.max(3, Math.round(size * 0.105)),
+        position: 'absolute', inset: Math.max(3, Math.round(size * 0.1)),
         borderRadius: '50%', background: bg || theme.card,
       }} />
       <span style={{
@@ -141,29 +151,41 @@ export function Modal({ open, onClose, title, children }) {
     return () => { delete document.body.dataset.modalOpen }
   }, [open])
 
-  if (!open) return null
-  const isMobile = window.innerWidth < 640
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 640
+  /* M5 · El fondo se oscurece en 240 ms y el formulario sube 6 px
+     desde el 97 % (en el móvil, desde abajo como una hoja). Al irse
+     tarda dos tercios: lo que se va no se hace esperar. */
+  const salida = { duration: 0.17, ease: MOTION.ease.exit }
   return (
-    <div style={css.overlay} onClick={onClose}>
-      <div
-        style={{
-          ...css.modal,
-          ...(isMobile ? { maxWidth: '100%', maxHeight: '94vh', margin: 8, padding: 16 } : {}),
-        }}
-        onClick={e => e.stopPropagation()}
-      >
-        <div style={{
-          ...css.flexBetween, marginBottom: 16,
-          borderBottom: `2px solid ${theme.rule}`, paddingBottom: 11,
-        }}>
-          <h3 style={{ ...css.h2, fontSize: isMobile ? 16 : 18 }}>{title}</h3>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: theme.muted, cursor: 'pointer', padding: 4, display: 'flex' }}>
-            <X size={19} />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
+    <AnimatePresence>
+      {open && (
+        <m.div key="pm-modal" style={{ ...css.overlay, ...(isMobile ? { alignItems: 'flex-end', padding: 0 } : {}) }}
+          onClick={onClose}
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: salida }}
+          transition={{ duration: MOTION.t.ui, ease: 'easeOut' }}>
+          <m.div
+            role="dialog" aria-modal="true"
+            style={{
+              ...css.modal,
+              ...(isMobile ? { maxWidth: '100%', maxHeight: '92vh', borderRadius: '16px 16px 0 0', padding: '18px 16px calc(18px + env(safe-area-inset-bottom, 0px))' } : {}),
+            }}
+            onClick={e => e.stopPropagation()}
+            initial={isMobile ? { y: 40, opacity: 0 } : { opacity: 0, scale: 0.97, y: 6 }}
+            animate={isMobile ? { y: 0, opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={isMobile ? { y: 30, opacity: 0, transition: salida } : { opacity: 0, scale: 0.98, y: 4, transition: salida }}
+            transition={{ duration: MOTION.t.ui, ease: MOTION.ease.out }}
+          >
+            <div style={{ ...css.flexBetween, marginBottom: 16, gap: 12 }}>
+              <h3 style={{ ...css.h2, fontSize: isMobile ? 17 : 18 }}>{title}</h3>
+              <button onClick={onClose} aria-label={t('common.close')} style={{ background: 'none', border: 'none', color: theme.muted, cursor: 'pointer', padding: 4, display: 'flex' }}>
+                <X size={19} />
+              </button>
+            </div>
+            {children}
+          </m.div>
+        </m.div>
+      )}
+    </AnimatePresence>
   )
 }
 
@@ -182,56 +204,74 @@ export function Field({ label, children }) {
 export function Stat({ icon, label, value, sub, color }) {
   return (
     <div style={{
-      background: theme.card, border: `1px solid ${theme.border}`,
-      padding: '11px 12px', minWidth: 0,
+      background: theme.card, border: `1px solid ${theme.border}`, borderRadius: 8,
+      padding: '14px 16px', minWidth: 0,
     }}>
-      <div style={{ ...css.lbl, letterSpacing: '0.17em', display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div style={{ ...css.lbl, display: 'flex', alignItems: 'center', gap: 6 }}>
         {icon}
         <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
       </div>
       <div style={{
-        ...css.num, fontSize: 20, fontWeight: 600, marginTop: 6,
-        color: color || theme.white, lineHeight: 1,
-      }}>{value}</div>
-      {sub && <div style={{ ...css.lbl, fontSize: 10.5, letterSpacing: '0.05em', marginTop: 5, textTransform: 'none' }}>{sub}</div>}
+        ...css.num, fontSize: 22, fontWeight: 600, marginTop: 6,
+        color: color || theme.white, lineHeight: 1.15,
+      }}><Roll text={value} /></div>
+      {sub && <div style={{ ...css.lbl, fontSize: 12.5, marginTop: 4 }}>{sub}</div>}
     </div>
   )
 }
 
 export function Loader({ text = 'Cargando' }) {
+  /* M8 · En vez de un «Cargando» en mitad de la pantalla, la forma
+     de lo que viene: un titular, una franja de cifras y unas filas,
+     en bloques grises de su tamaño. Sin brillo que los recorra. El
+     texto sigue ahí para quien no ve los bloques. */
+  const sk = (w, h, extra) => <span className="pm-sk" style={{ width: w, height: h, ...extra }} />
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 70 }}>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{
-          width: 30, height: 30, margin: '0 auto 14px',
-          border: `2px solid ${theme.border}`, borderTop: `2px solid ${theme.accent}`,
-          borderRadius: '50%', animation: 'spin 0.8s linear infinite',
-        }} />
-        <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
-        <p style={css.lbl}>{text}</p>
+    <div role="status" aria-live="polite" style={{ padding: '28px 0' }}>
+      <span className="pm-sr">{text}</span>
+      {sk(220, 26)}
+      {sk(160, 14, { marginTop: 10 })}
+      <div style={{ ...css.card, marginTop: 22, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 18 }}>
+        {[0, 1, 2, 3].map(i => <div key={i}>{sk(80, 12)}{sk('70%', 24, { marginTop: 8 })}</div>)}
+      </div>
+      <div style={{ ...css.card, padding: 0 }}>
+        {[0, 1, 2, 3, 4].map(i => (
+          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '15px 16px', borderBottom: i < 4 ? `1px solid ${theme.border}` : 'none' }}>
+            {sk(`${40 - i * 4}%`, 14)}{sk(70, 14)}
+          </div>
+        ))}
       </div>
     </div>
   )
 }
 
 export function Toast({ message, type = 'success', onClose }) {
-  if (!message) return null
   const color = type === 'error' ? theme.red : theme.green
-  const isMobile = window.innerWidth < 640
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 640
+  /* Sube 16 px mientras aparece y se va en dos tercios del tiempo. */
   return (
-    <div style={{
+    <AnimatePresence>
+    {message && (
+    <m.div key={message}
+      initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 10, transition: { duration: 0.17, ease: MOTION.ease.exit } }}
+      transition={{ duration: MOTION.t.ui, ease: MOTION.ease.out }}
+      role="status"
+      style={{
       position: 'fixed', zIndex: 2000,
       bottom: isMobile ? 'calc(env(safe-area-inset-bottom, 0) + 74px)' : 24,
       ...(isMobile ? { left: 14, right: 14 } : { right: 24 }),
-      background: theme.card, border: `1px solid ${color}`,
-      borderLeft: `3px solid ${color}`,
+      background: theme.card, border: `1px solid ${theme.border}`,
+      borderLeft: `3px solid ${color}`, borderRadius: 8,
       padding: '11px 14px', display: 'flex', alignItems: 'center', gap: 12,
     }}>
       <span style={{ fontSize: 13, color: theme.text, flex: 1 }}>{message}</span>
       <button onClick={onClose} style={{ background: 'none', border: 'none', color: theme.muted, cursor: 'pointer', display: 'flex' }}>
         <X size={14} />
       </button>
-    </div>
+    </m.div>
+    )}
+    </AnimatePresence>
   )
 }
 

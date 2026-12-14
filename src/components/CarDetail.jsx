@@ -88,7 +88,7 @@ function TabBar({ tabs, active, onChange, isMobile }) {
           color: active === t.id ? theme.white : theme.muted,
           border: 'none', borderBottom: `3px solid ${active === t.id ? theme.accent : 'transparent'}`,
           marginBottom: -1,
-          borderRadius: 0, padding: '12px 14px', cursor: 'pointer',
+          padding: '12px 14px', cursor: 'pointer',
           fontWeight: active === t.id ? 600 : 500,
           fontSize: 14, fontFamily: 'inherit', transition: 'color .15s', position: 'relative',
           whiteSpace: 'nowrap', minWidth: 0,
@@ -97,7 +97,7 @@ function TabBar({ tabs, active, onChange, isMobile }) {
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.label}</span>
           {t.badge && (
             <span style={{
-              background: theme.accent, color: theme.accentInk, borderRadius: 0,
+              background: theme.accent, color: theme.accentInk, 
               minWidth: 17, height: 17, padding: '0 5px',
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 10.5, fontWeight: 800, flexShrink: 0,
@@ -804,7 +804,7 @@ function CarEditModal({ open, onClose, onSave, car }) {
         <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
           {VEHICLE_TYPES.map(v => (
             <button key={v.value} onClick={() => set('vehicle_type', v.value)} type="button" style={{
-              ...css.btn(form.vehicle_type === v.value ? theme.accent : theme.bg, form.vehicle_type === v.value ? '#000' : theme.muted),
+              ...css.btn(form.vehicle_type === v.value ? theme.accent : theme.bg, form.vehicle_type === v.value ? theme.accentInk : theme.muted),
               flex: 1, justifyContent: 'center', border: `1px solid ${form.vehicle_type === v.value ? theme.accent : theme.border}`,
               fontSize: 14, padding: '10px 8px',
             }}>{v.emoji} {v.label}</button>
@@ -1114,7 +1114,7 @@ function PartsTab({ carId, parts, maintenance = [], jobs = [], vehicleType, onAd
       <div style={{ ...css.card, padding: 0, overflow: 'hidden' }}>
         <div style={{ ...css.flexBetween, padding: isMobile ? '12px 14px' : '16px 20px', borderBottom: `1px solid ${theme.border}` }}>
           <h3 style={css.h3}><Package size={15} style={{ marginRight: 6 }} />{t('car.tabParts')}</h3>
-          <button onClick={() => setShowAdd(true)} style={css.btnSm(theme.accent, '#000')}><Plus size={12} /> {t('common.add')}</button>
+          <button onClick={() => setShowAdd(true)} style={css.btnSm(theme.accent, theme.accentInk)}><Plus size={12} /> {t('common.add')}</button>
         </div>
         {parts.length === 0 ? (
           <div style={{ padding: 32, textAlign: 'center' }}>
@@ -1332,7 +1332,7 @@ export default function CarDetail({ car: initialCar, onBack, onCarUpdated, onToa
           <div style={{
             position: 'absolute', top: '100%', right: 0, marginTop: 6,
             background: theme.card, border: `1px solid ${theme.border}`,
-            borderRadius: 0, boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
             zIndex: 51, minWidth: 180, overflow: 'hidden',
           }}>
             <button onClick={() => {
@@ -1515,7 +1515,7 @@ export default function CarDetail({ car: initialCar, onBack, onCarUpdated, onToa
           <div style={{ ...css.card, padding: 0, overflow: 'hidden' }}>
             <div style={{ ...css.flexBetween, padding: mob ? '12px 14px' : '16px 20px', borderBottom: `1px solid ${theme.border}` }}>
               <h3 style={css.h3}><TrendingUp size={15} style={{ marginRight: 6 }} />{t('car.tabKm')}</h3>
-              <button onClick={() => setShowKmModal(true)} style={css.btnSm(theme.accent, '#000')}><Plus size={12} /> {t('common.register')}</button>
+              <button onClick={() => setShowKmModal(true)} style={css.btnSm(theme.accent, theme.accentInk)}><Plus size={12} /> {t('common.register')}</button>
             </div>
             {kmLogs.length === 0 ? (
               <p style={{ ...css.lbl, padding: 20, textAlign: 'center' }}>{t('car.noRecords')}</p>
