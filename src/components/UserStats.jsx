@@ -87,7 +87,7 @@ export default function UserStats({ user, onToast }) {
 
       return {
         id: car.id,
-        name: `${car.vehicle_type === 'moto' ? '🏍️' : '🚗'} ${car.brand} ${car.model}`,
+        name: `$${car.brand} ${car.model}`,
         plate: car.plate,
         km: car.current_km || 0,
         maint: mCost,

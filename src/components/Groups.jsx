@@ -54,7 +54,7 @@ function CarViewer({ car, onClose, isMobile }) {
       <button onClick={onClose} style={{ ...css.btnOutline, marginBottom: 12, fontSize: 12 }}><ChevronLeft size={14} /> {t('common.back')}</button>
       <div style={{ ...css.card, padding: isMobile ? 14 : 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-          <h3 style={{ ...css.h2, fontSize: 18 }}>{car.vehicle_type === 'moto' ? '🏍️' : '🚗'} {car.brand} {car.model}</h3>
+          <h3 style={{ ...css.h2, fontSize: 18 }}>{car.brand} {car.model}</h3>
           <span style={css.badge(theme.accentSoft, theme.accent)}>{car.plate}</span>
           <span style={{ ...css.flex, gap: 4, fontSize: 12, color: theme.muted }}><Gauge size={13} />{car.current_km?.toLocaleString()} km</span>
         </div>
@@ -254,7 +254,7 @@ function GroupDetail({ group, user, onBack, onToast, isMobile, split }) {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                            <span style={{ fontWeight: 700, fontSize: 14 }}>{car.vehicle_type === 'moto' ? '🏍️' : '🚗'} {car.brand} {car.model}</span>
+                            <span style={{ fontWeight: 700, fontSize: 14 }}>{car.brand} {car.model}</span>
                             <span style={css.badge(theme.accentSoft, theme.accent)}>{car.plate}</span>
                           </div>
                           <div style={{ display: 'flex', gap: 10, marginTop: 4, fontSize: 12, color: theme.muted }}>

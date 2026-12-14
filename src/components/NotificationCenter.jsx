@@ -1,10 +1,20 @@
 import { useState, useEffect, useRef } from 'react'
-import { Bell, X, AlertTriangle, Clock, ShieldAlert, ChevronRight, BellOff, Undo2, EyeOff, Eye } from 'lucide-react'
+import { Bell, X, AlertTriangle, Clock, ShieldAlert, ChevronRight, BellOff, Undo2, EyeOff, Eye, Users } from 'lucide-react'
+import { MaintIcon } from '../lib/maintIcons.jsx'
 import { theme, css } from '../lib/theme.js'
 import { getCars, getMaintenanceRecords, getItvRecords, getReminders, getMyInvitations } from '../lib/api.js'
 import { MAINT_TYPES, getMaintStatus, formatDate, maintLabel } from '../lib/constants.js'
 import { t, useLang, fmtNum } from '../lib/i18n.js'
 import { getSnoozed, snooze, unsnooze, daysLeft, SNOOZE_DAYS } from '../lib/snooze.js'
+
+/* El icono de cada aviso, de línea y en gris: el del mantenimiento,
+   el escudo de la ITV, la campana de un recordatorio o el grupo de
+   una invitación. Antes era un emoji. */
+function AvisoIcon({ id, size }) {
+  if (id === 'bell') return <Bell size={size} color={theme.muted} strokeWidth={1.75} />
+  if (id === 'users') return <Users size={size} color={theme.muted} strokeWidth={1.75} />
+  return <MaintIcon id={id} size={size} color={theme.muted} />
+}
 
 export default function NotificationCenter({ userId, isMobile, dataVersion }) {
   useLang()
@@ -43,7 +53,6 @@ export default function NotificationCenter({ userId, isMobile, dataVersion }) {
           getItvRecords(car.id),
         ])
 
-        const vEmoji = car.vehicle_type === 'moto' ? '🏍️' : '🚗'
         const vName = `${car.brand} ${car.model}`
 
         // Maintenance alerts
@@ -57,9 +66,9 @@ export default function NotificationCenter({ userId, isMobile, dataVersion }) {
             allAlerts.push({
               id: `maint-${m.id}`,
               type: status === 'overdue' ? 'danger' : 'warning',
-              icon: mt?.emoji || '🔧',
+              icon: mt?.id || 'wrench',
               title: mt ? maintLabel(mt, m, car.vehicle_type) : m.type_id,
-              vehicle: `${vEmoji} ${vName}`,
+              vehicle: vName,
               detail: status === 'overdue'
                 ? [t('notif.overdue'),
                    kmLeft < 0 ? t('notif.kmPast', { n: fmtNum(Math.abs(kmLeft)) }) : null,
@@ -79,15 +88,15 @@ export default function NotificationCenter({ userId, isMobile, dataVersion }) {
         if (latestItv) {
           if (latestItv.result === 'negativa') {
             allAlerts.push({
-              id: `itv-neg-${car.id}`, type: 'danger', icon: '🛡️',
-              title: 'ITV Negativa', vehicle: `${vEmoji} ${vName}`,
+              id: `itv-neg-${car.id}`, type: 'danger', icon: 'itv',
+              title: 'ITV Negativa', vehicle: vName,
               detail: t('itv.failedWith', { what: latestItv.defects || t('itv.checkDefects') }),
               priority: 0,
             })
           } else if (latestItv.result === 'desfavorable' && !latestItv.resolved) {
             allAlerts.push({
-              id: `itv-desf-${car.id}`, type: 'warning', icon: '🛡️',
-              title: 'ITV Desfavorable', vehicle: `${vEmoji} ${vName}`,
+              id: `itv-desf-${car.id}`, type: 'warning', icon: 'itv',
+              title: 'ITV Desfavorable', vehicle: vName,
               detail: t('itv.pendingWith', { what: latestItv.defects || t('itv.checkDefects') }),
               priority: 0,
             })
@@ -95,15 +104,15 @@ export default function NotificationCenter({ userId, isMobile, dataVersion }) {
             const dLeft = Math.floor((new Date(latestItv.expiry_date) - new Date()) / 86400000)
             if (dLeft < 0) {
               allAlerts.push({
-                id: `itv-exp-${car.id}`, type: 'danger', icon: '🛡️',
-                title: t('itv.expiredTitle'), vehicle: `${vEmoji} ${vName}`,
+                id: `itv-exp-${car.id}`, type: 'danger', icon: 'itv',
+                title: t('itv.expiredTitle'), vehicle: vName,
                 detail: t('itv.expiredAgo', { n: Math.abs(dLeft) }),
                 priority: 0,
               })
             } else if (dLeft <= 60) {
               allAlerts.push({
-                id: `itv-soon-${car.id}`, type: dLeft <= 30 ? 'warning' : 'info', icon: '🛡️',
-                title: t('itv.soonTitle'), vehicle: `${vEmoji} ${vName}`,
+                id: `itv-soon-${car.id}`, type: dLeft <= 30 ? 'warning' : 'info', icon: 'itv',
+                title: t('itv.soonTitle'), vehicle: vName,
                 detail: t('itv.soonWithDate', { n: dLeft, date: formatDate(latestItv.expiry_date) }),
                 priority: dLeft <= 30 ? 0 : 1,
               })
@@ -118,17 +127,17 @@ export default function NotificationCenter({ userId, isMobile, dataVersion }) {
         const today = new Date(); today.setHours(0, 0, 0, 0)
         const due = new Date(r.due_date); due.setHours(0, 0, 0, 0)
         const days = Math.floor((due - today) / 86400000)
-        const carInfo = r.cars ? `${r.cars.vehicle_type === 'moto' ? '🏍️' : '🚗'} ${r.cars.brand} ${r.cars.model}` : t('rem.generalShort')
+        const carInfo = r.cars ? `${r.cars.brand} ${r.cars.model}` : t('rem.generalShort')
         if (days < 0) {
           allAlerts.push({
-            id: `rem-${r.id}`, type: 'danger', icon: '🔔',
+            id: `rem-${r.id}`, type: 'danger', icon: 'bell',
             title: r.title, vehicle: carInfo,
             detail: t('notif.overdueBy', { n: Math.abs(days) }),
             priority: 0,
           })
         } else if (days <= 7) {
           allAlerts.push({
-            id: `rem-${r.id}`, type: days <= 1 ? 'warning' : 'info', icon: '🔔',
+            id: `rem-${r.id}`, type: days <= 1 ? 'warning' : 'info', icon: 'bell',
             title: r.title, vehicle: carInfo,
             detail: days === 0 ? 'Hoy' : days === 1 ? t('rem.tomorrow') : t('rem.inDays', { n: days }),
             priority: days <= 1 ? 1 : 2,
@@ -141,7 +150,7 @@ export default function NotificationCenter({ userId, isMobile, dataVersion }) {
         const invitations = await getMyInvitations(userId)
         invitations.forEach(inv => {
           allAlerts.push({
-            id: `inv-${inv.id}`, type: 'info', icon: '👥',
+            id: `inv-${inv.id}`, type: 'info', icon: 'users',
             title: t('notif.invitation', { name: inv.groups?.name }), vehicle: t('notif.group'),
             detail: t('notif.goGroups', { name: inv.inviter?.name || t('common.unknown') }),
             priority: 2,
@@ -224,7 +233,7 @@ export default function NotificationCenter({ userId, isMobile, dataVersion }) {
                   display: 'flex', gap: 10, alignItems: 'flex-start',
                   background: a.type === 'danger' ? `${theme.red}08` : 'transparent',
                 }}>
-                  <span style={{ fontSize: 18, flexShrink: 0, marginTop: 2 }}>{a.icon}</span>
+                  <span style={{ flexShrink: 0, marginTop: 2, display: 'flex' }}><AvisoIcon id={a.icon} size={17} /></span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 700, fontSize: 13, color: theme.white }}>{a.title}</span>
@@ -269,7 +278,7 @@ export default function NotificationCenter({ userId, isMobile, dataVersion }) {
                       padding: '10px 16px', borderTop: `1px solid ${theme.border}`,
                       display: 'flex', gap: 10, alignItems: 'center', opacity: 0.62,
                     }}>
-                      <span style={{ fontSize: 15, flexShrink: 0 }}>{a.icon}</span>
+                      <span style={{ flexShrink: 0, display: 'flex' }}><AvisoIcon id={a.icon} size={15} /></span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 12.5, fontWeight: 600, color: theme.text }}>{a.title}</div>
                         <div style={{ ...css.lbl, fontSize: 10.5, marginTop: 2 }}>

@@ -67,7 +67,7 @@ function ReminderFormModal({ open, onClose, onSave, initial, cars }) {
             <option value="">{t('rem.general')}</option>
             {cars.map(c => (
               <option key={c.id} value={c.id}>
-                {c.vehicle_type === 'moto' ? '🏍️' : '🚗'} {c.brand} {c.model} · {c.plate}
+                {c.brand} {c.model} · {c.plate}
               </option>
             ))}
           </select>
@@ -121,7 +121,7 @@ function ReminderRow({ reminder, onToggle, onEdit, onDelete, isMobile }) {
         <div style={{ display: 'flex', gap: 10, fontSize: 12, color: theme.muted, marginTop: 4, flexWrap: 'wrap' }}>
           <span>📅 {formatDate(reminder.due_date)}</span>
           {car && (
-            <span>{car.vehicle_type === 'moto' ? '🏍️' : '🚗'} {car.brand} {car.model}</span>
+            <span>{car.brand} {car.model}</span>
           )}
         </div>
         {reminder.notes && (
