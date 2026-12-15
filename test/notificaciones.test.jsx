@@ -22,6 +22,7 @@ import NotificationCenter from '../src/components/NotificationCenter.jsx'
 import Dashboard from '../src/components/Dashboard.jsx'
 import * as demo from '../src/lib/demo/store.js'
 import { pedirCoche, recogerCoche } from '../src/lib/abrirCoche.js'
+import { loQueQueda } from '../src/lib/queda.js'
 import { setLang } from '../src/lib/i18n.js'
 import { diasHasta, getMaintStatus } from '../src/lib/constants.js'
 
@@ -88,5 +89,26 @@ describe('los días que faltan', () => {
   })
   it('lo que toca mañana todavía no está vencido', () => {
     expect(getMaintStatus({ next_date: dentroDe(1) }, 0)).toBe('warn')
+  })
+})
+
+describe('lo que queda se dice corto y con lo que manda', () => {
+  const q = (r, status, p) => loQueQueda(r, status, p)
+  it('una pieza que va solo por fecha dice días, no un guion', () => {
+    const r = q({ next_km: 0, next_date: '2025-01-01' }, 'overdue', { kmLeft: null, daysLeft: -713 })
+    expect(r.cifra).toBe('−713 días')
+    expect(r.nota).toContain('2025')
+  })
+  it('con km por delante y la fecha pasada o cerca, manda la fecha', () => {
+    const r = { next_km: 60000, next_date: '2025-01-01' }
+    expect(q(r, 'overdue', { kmLeft: 5000, daysLeft: -3 }).cifra).toBe('−3 días')
+    expect(q(r, 'warn', { kmLeft: 5000, daysLeft: 12 }).cifra).toBe('12 días')
+  })
+  it('en lo demás mandan los km', () => {
+    const r = { next_km: 60000, next_date: '2030-01-01' }
+    expect(q(r, 'overdue', { kmLeft: -1250, daysLeft: 90 }).cifra).toBe('−1.250 km')
+    expect(q(r, 'warn', { kmLeft: 550, daysLeft: 90 }).cifra).toBe('550 km')
+    expect(q(r, 'ok', { kmLeft: 37091, daysLeft: 900 }).cifra).toBe('37.091 km')
+    expect(q({}, 'ok', {})).toBe(null)
   })
 })

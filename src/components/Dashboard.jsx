@@ -9,6 +9,7 @@ import { t, useLang, fmtNum } from '../lib/i18n.js'
 import CarDetail from './CarDetail.jsx'
 import { MaintIcon } from '../lib/maintIcons.jsx'
 import { Roll, Entra } from './Motion.jsx'
+import { loQueQueda } from '../lib/queda.js'
 import { alPedirCoche, recogerCoche } from '../lib/abrirCoche.js'
 
 function CarFormModal({ open, onClose, onSave }) {
@@ -84,7 +85,7 @@ function urgentesDe(car, meta) {
     .map(x => ({
       key: `${car.id}-${x.record.type_id}`, car, status: x.status, icon: x.record.type_id,
       name: maintLabel(x.mt, x.record, car.vehicle_type),
-      left: x.progress?.kmLeft,
+      queda: loQueQueda(x.record, x.status, x.progress)?.cifra,
     }))
   const dias = itvDias(mt.itv)
   if (dias !== null && dias <= 30) {
@@ -96,12 +97,10 @@ function urgentesDe(car, meta) {
 
 const itvDias = (itv) => diasHasta(itv?.expiry_date)
 
-/* «Queda»: los km que faltan o los que se ha pasado; o los días de
-   la ITV. */
+/* «Queda»: lo de la pieza, o los días de la ITV. */
 function quedaTexto(x) {
   if (x.days != null) return x.days < 0 ? t('dash.itvExpired') : t('itv.days', { n: x.days })
-  if (x.left == null) return '—'
-  return `${x.left < 0 ? '−' : ''}${fmtNum(Math.abs(x.left))} ${t('common.km')}`
+  return x.queda || '—'
 }
 const colorEstado = (st) => (st === 'overdue' ? theme.red : st === 'warn' ? theme.yellow : theme.white)
 

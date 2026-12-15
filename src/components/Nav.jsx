@@ -111,7 +111,7 @@ export default function Nav({ user, view, setView, onLogout, dataVersion, onTogg
             const on = view === t.id
             const Icon = t.icon
             return (
-              <button key={t.id} onClick={() => setView(t.id)} style={{
+              <button key={t.id} onClick={() => { setView(t.id); if (t.id === 'dashboard') pedirCoche(null) }} style={{
                 flex: 1, minWidth: 0, position: 'relative',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
                 background: 'transparent', border: 'none',

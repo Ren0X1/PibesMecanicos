@@ -49,6 +49,7 @@ src/
     useTouch.js     useIsTouch / useCanSwipe / useMediaQuery
     prefs.js        idioma, tema y acento del perfil
     snooze.js       ocultar un aviso diez días
+    queda.js        cuánto queda para una pieza, dicho igual en todas partes
     abrirCoche.js   pedir la ficha de un vehículo desde fuera del garaje
   components/
     TwoColumn.jsx   la maqueta de dos columnas y sus piezas
@@ -270,7 +271,7 @@ solo aparecía al pintar el componente.
 
 De ahí salieron las dos herramientas que hay:
 
-**Los tests** (`npm test`, 195). Montan cada pantalla de verdad,
+**Los tests** (`npm test`, 198). Montan cada pantalla de verdad,
 en los seis idiomas, en los dos temas y —en `wide.test.jsx`— con
 `matchMedia` diciendo que sí, que es la única forma de probar la
 mitad ancha del código.

@@ -7,7 +7,8 @@ import { MaintIcon } from '../lib/maintIcons.jsx'
 import { theme, css, MOTION } from '../lib/theme.js'
 import { getCars, getMaintenanceRecords, getItvRecords, getReminders, getMyInvitations } from '../lib/api.js'
 import { MAINT_TYPES, byUrgency, formatDate, maintLabel, diasHasta } from '../lib/constants.js'
-import { t, useLang, fmtNum } from '../lib/i18n.js'
+import { t, useLang } from '../lib/i18n.js'
+import { loQueQueda, diasTexto } from '../lib/queda.js'
 import { getSnoozed, snooze, unsnooze, daysLeft, SNOOZE_DAYS } from '../lib/snooze.js'
 import { Pliega } from './Motion.jsx'
 
@@ -54,15 +55,11 @@ function avisosDeCoche(car, maint, itv) {
   const avisos = byUrgency(items, car.current_km)
     .filter(x => x.status === 'overdue' || x.status === 'warn')
     .map(({ mt, record, status, progress }) => {
-      const { kmLeft, daysLeft: dias } = progress || {}
-      const porKm = kmLeft != null && (kmLeft <= 0 || !(dias != null && dias <= 0))
+      const q = loQueQueda(record, status, progress)
       return {
         id: `maint-${record.id}`, nivel: status === 'overdue' ? 'danger' : 'warning',
         icon: mt.id, title: maintLabel(mt, record, car.vehicle_type), ir,
-        sub: [nombre, porKm && kmLeft <= 0 ? t('maint.dueAt', { km: fmtNum(record.next_km) })
-          : record.next_date ? (porKm ? t('maint.orOn', { date: formatDate(record.next_date) }) : formatDate(record.next_date)) : null],
-        cifra: porKm ? `${kmLeft < 0 ? '−' : ''}${fmtNum(Math.abs(kmLeft))} ${t('common.km')}`
-          : dias != null ? t('itv.days', { n: dias < 0 ? `−${-dias}` : dias }) : null,
+        sub: [nombre, q?.nota], cifra: q?.cifra,
       }
     })
 
@@ -82,7 +79,7 @@ function avisosDeCoche(car, maint, itv) {
         avisos.push({
           ...base, id: `itv-${dias < 0 ? 'exp' : 'soon'}-${car.id}`, nivel: dias < 0 ? 'danger' : dias <= 30 ? 'warning' : 'info',
           title: t(dias < 0 ? 'itv.expiredTitle' : 'itv.soonTitle'), sub: [nombre, formatDate(ult.expiry_date)],
-          cifra: t('itv.days', { n: dias < 0 ? `−${-dias}` : dias }),
+          cifra: diasTexto(dias),
         })
       }
     }
@@ -106,7 +103,7 @@ async function cargar(userId) {
       id: `rem-${r.id}`, nivel: dias < 0 ? 'danger' : dias <= 1 ? 'warning' : 'info', icon: 'bell',
       title: r.title, ir: { view: 'reminders' },
       sub: [r.cars ? `${r.cars.brand} ${r.cars.model}` : t('rem.generalShort'), formatDate(r.due_date)],
-      cifra: dias === 0 ? t('rem.today') : dias === 1 ? t('rem.tomorrow') : t('itv.days', { n: dias < 0 ? `−${-dias}` : dias }),
+      cifra: dias === 0 ? t('rem.today') : dias === 1 ? t('rem.tomorrow') : diasTexto(dias),
     }))
 
   /* Sin invitaciones se sigue: es lo de menos. */

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { theme, css, MOTION } from '../lib/theme.js'
 import * as m from 'motion/react-m'
+import { loQueQueda } from '../lib/queda.js'
 import { Roll, Crece, Pliega, quieto } from './Motion.jsx'
 import { useIsMobile } from '../lib/useIsMobile.js'
 import {
@@ -138,23 +139,9 @@ function PartChip({ part, onClick }) {
 /* Lo que se lee en la columna «Queda»: la cifra y una línea debajo.
    Un próximo a cero no es un vencido: es una pieza sin intervalo. */
 function quedaDe(record, status, progress) {
-  const fecha = record.next_date ? formatDate(record.next_date) : null
-  const color = status === 'overdue' ? theme.red : status === 'warn' ? theme.yellow : theme.green
-  const { kmLeft, daysLeft } = progress || {}
-  if (kmLeft != null) {
-    if (kmLeft <= 0) {
-      return { main: `${kmLeft < 0 ? '−' : ''}${fmtNum(Math.abs(kmLeft))} ${t('common.km')}`, sub: t('maint.dueAt', { km: fmtNum(record.next_km) }), color }
-    }
-    /* Quedan km pero la fecha ya pasó: manda la fecha. */
-    if (daysLeft != null && daysLeft <= 0) {
-      return { main: t('maint.dateOver', { date: fecha }), sub: `${fmtNum(kmLeft)} ${t('common.km')}`, color }
-    }
-    return { main: `${fmtNum(kmLeft)} ${t('common.km')}`, sub: fecha ? t('maint.orOn', { date: fecha }) : null, color }
-  }
-  if (fecha) {
-    return { main: daysLeft != null && daysLeft <= 0 ? t('maint.dateOver', { date: fecha }) : fecha, sub: null, color }
-  }
-  return { main: t('maint.noInterval'), sub: null, color: theme.muted, quiet: true }
+  const q = loQueQueda(record, status, progress)
+  if (!q) return { main: t('maint.noInterval'), sub: null, color: theme.muted, quiet: true }
+  return { main: q.cifra, sub: q.nota, color: status === 'overdue' ? theme.red : status === 'warn' ? theme.yellow : theme.green }
 }
 
 const colorBarra = (status) =>
