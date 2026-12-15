@@ -51,9 +51,15 @@ async function render(el) {
   await act(async () => { root.render(el) })
   // dar una vuelta más para los efectos que cargan datos
   await act(async () => { await Promise.resolve() })
-  const html = host.innerHTML
+  /* body y no host: los formularios y las notificaciones van en un
+     portal, fuera de la pantalla que los abre. */
+  const html = document.body.innerHTML
+  const texto = document.body.textContent
   await act(async () => { root.unmount() })
   host.remove()
+  /* Un «$» en pantalla es una plantilla mal escrita: aquí se paga
+     en euros. Salió «$BMW 320d Touring» en el Resumen. */
+  expect(texto).not.toContain('$')
   return html
 }
 

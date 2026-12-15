@@ -3,7 +3,7 @@ import { Bell, Plus, Trash2, Save, Edit2, CheckSquare, Square, ChevronDown, Chev
 import { theme, css } from '../lib/theme.js'
 import { useIsMobile } from '../lib/useIsMobile.js'
 import { getReminders, createReminder, updateReminder, deleteReminder, getCars, getMaintenanceRecords, getItvRecords } from '../lib/api.js'
-import { formatDate, getMaintStatus, MAINT_TYPES, maintLabel } from '../lib/constants.js'
+import { formatDate, getMaintStatus, MAINT_TYPES, maintLabel, diasHasta } from '../lib/constants.js'
 import { Modal, Field, Loader, DateInput, useConfirm } from './ui.jsx'
 import { t, useLang } from '../lib/i18n.js'
 import TwoColumn, { Panel, Row, AttentionList } from './TwoColumn.jsx'
@@ -119,7 +119,7 @@ function ReminderRow({ reminder, onToggle, onEdit, onDelete, isMobile }) {
           )}
         </div>
         <div style={{ display: 'flex', gap: 10, fontSize: 12, color: theme.muted, marginTop: 4, flexWrap: 'wrap' }}>
-          <span>📅 {formatDate(reminder.due_date)}</span>
+          <span style={css.num}>{formatDate(reminder.due_date)}</span>
           {car && (
             <span>{car.brand} {car.model}</span>
           )}
@@ -170,7 +170,7 @@ async function vehicleDue(cars) {
 
     const last = itv[0]
     if (last?.expiry_date) {
-      const dias = Math.floor((new Date(last.expiry_date) - new Date()) / 86400000)
+      const dias = diasHasta(last.expiry_date)
       if (dias <= 30) {
         out.push({
           key: `${car.id}-itv`,

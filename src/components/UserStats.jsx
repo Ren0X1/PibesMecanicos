@@ -5,7 +5,7 @@ import TwoColumn, { useTwoCol, Panel, Figure, Row, AttentionList } from './TwoCo
 import { theme, css } from '../lib/theme.js'
 import { useIsMobile } from '../lib/useIsMobile.js'
 import { getCars, getMaintenanceRecords, getFuelLogs, getItvRecords, getCustomJobs } from '../lib/api.js'
-import { getMaintStatus, MAINT_TYPES } from '../lib/constants.js'
+import { getMaintStatus, MAINT_TYPES, diasHasta } from '../lib/constants.js'
 import { Stat, Loader } from './ui.jsx'
 import { t, useLang, fmtNum, fmtMoney, fmtMonth } from '../lib/i18n.js'
 
@@ -70,7 +70,7 @@ export default function UserStats({ user, onToast }) {
       if (latestItv) {
         if (latestItv.result === 'negativa') itvStatus = 'failed'
         else if (latestItv.expiry_date) {
-          const d = Math.floor((new Date(latestItv.expiry_date) - new Date()) / 86400000)
+          const d = diasHasta(latestItv.expiry_date)
           if (d < 0) itvStatus = 'expired'
           else if (d <= 30) itvStatus = 'soon'
           else itvStatus = 'valid'
@@ -87,7 +87,7 @@ export default function UserStats({ user, onToast }) {
 
       return {
         id: car.id,
-        name: `$${car.brand} ${car.model}`,
+        name: `${car.brand} ${car.model}`,
         plate: car.plate,
         km: car.current_km || 0,
         maint: mCost,
@@ -183,7 +183,7 @@ export default function UserStats({ user, onToast }) {
         ) : (
           <>
             {/* Summary stats */}
-            <div style={{ display: 'grid', gridTemplateColumns: mob ? '1fr 1fr' : 'repeat(4, 1fr)', gap: mob ? 8 : 12, marginBottom: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: mob ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(180px, 1fr))', gap: mob ? 8 : 12, marginBottom: 16 }}>
               <Stat icon={<Euro size={15} />} label={t('stats.totalSpend')} value={fmtMoney(stats.grandTotal)} />
               <Stat icon={<Wrench size={15} />} label={t('common.maintenance')} value={fmtMoney(stats.totalMaint)} />
               <Stat icon={<Fuel size={15} />} label={t('common.fuel')} value={fmtMoney(stats.totalFuel)} />
@@ -194,7 +194,7 @@ export default function UserStats({ user, onToast }) {
             {!two && (stats.overdueMaint > 0 || stats.warnMaint > 0 || stats.itvIssues > 0) && (
               <div style={{ display: 'grid', gridTemplateColumns: mob ? '1fr' : 'repeat(3, 1fr)', gap: mob ? 8 : 12, marginBottom: 20 }}>
                 {stats.overdueMaint > 0 && (
-                  <div style={{ ...css.card, padding: 14, background: `${theme.red}08`, border: `1px solid ${theme.red}30`, marginBottom: 0 }}>
+                  <div style={{ ...css.card, padding: 14, marginBottom: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <AlertTriangle size={20} color={theme.red} />
                       <div>
@@ -205,7 +205,7 @@ export default function UserStats({ user, onToast }) {
                   </div>
                 )}
                 {stats.warnMaint > 0 && (
-                  <div style={{ ...css.card, padding: 14, background: `${theme.yellow}08`, border: `1px solid ${theme.yellow}30`, marginBottom: 0 }}>
+                  <div style={{ ...css.card, padding: 14, marginBottom: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <AlertTriangle size={20} color={theme.yellow} />
                       <div>
@@ -216,7 +216,7 @@ export default function UserStats({ user, onToast }) {
                   </div>
                 )}
                 {stats.itvIssues > 0 && (
-                  <div style={{ ...css.card, padding: 14, background: `${theme.red}08`, border: `1px solid ${theme.red}30`, marginBottom: 0 }}>
+                  <div style={{ ...css.card, padding: 14, marginBottom: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <ShieldCheck size={20} color={theme.red} />
                       <div>

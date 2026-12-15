@@ -64,7 +64,7 @@ export function ThemePicker({ value, onChange }) {
             <Icon size={17} color={value === o.id ? theme.accent : theme.mutedLight} style={{ flexShrink: 0, marginTop: 1 }} />
             <span style={{ minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{o.label}</span>
-              <span style={{ ...css.lbl, fontSize: 11, letterSpacing: '0.06em', textTransform: 'none', display: 'block', marginTop: 3 }}>{o.note}</span>
+              <span style={{ ...css.lbl, fontSize: 11, letterSpacing: 0, textTransform: 'none', display: 'block', marginTop: 3 }}>{o.note}</span>
             </span>
           </OptionRow>
         )
@@ -107,7 +107,7 @@ export function AccentPicker({ value, onChange, mode }) {
           )
         })}
       </div>
-      <p style={{ ...css.lbl, fontSize: 11, letterSpacing: '0.04em', textTransform: 'none', marginTop: 11, lineHeight: 1.5 }}>
+      <p style={{ ...css.lbl, fontSize: 11, letterSpacing: 0, textTransform: 'none', marginTop: 11, lineHeight: 1.5 }}>
         {t('onb.accentNote')}
       </p>
     </div>
@@ -190,7 +190,7 @@ export function Onboarding({ user, onDone }) {
 
         <h1 style={{ ...css.h1, fontSize: 26 }}>{t('onb.welcome')}</h1>
         <p style={{
-          ...css.lbl, textTransform: 'none', letterSpacing: '0.02em',
+          ...css.lbl, textTransform: 'none', letterSpacing: 0,
           fontSize: 12.5, lineHeight: 1.55, marginTop: 9, color: theme.muted,
         }}>{t('onb.intro')}</p>
 

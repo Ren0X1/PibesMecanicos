@@ -1,7 +1,7 @@
 import { t, getLocale, fmtNum } from './i18n.js'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { getMaintStatus, formatDate, getMaintenanceForVehicle, maintName, hasSides, hasSideData, SIDES, sideLabel } from './constants.js'
+import { getMaintStatus, formatDate, getMaintenanceForVehicle, maintName, hasSides, hasSideData, SIDES, sideLabel, diasHasta } from './constants.js'
 
 const C = {
   accent: [245, 158, 11], accentDark: [217, 119, 6],
@@ -31,7 +31,7 @@ function getItvStatus(itv) {
   if (latest.result === 'negativa') return { label: t('itv.notRoadworthy'), color: C.red }
   if (latest.result === 'desfavorable' && !latest.resolved) return { label: t('itv.pendingFix'), color: C.yellow }
   if (latest.expiry_date) {
-    const days = Math.floor((new Date(latest.expiry_date) - new Date()) / 86400000)
+    const days = diasHasta(latest.expiry_date)
     if (days < 0) return { label: t('rep.expiredAgo', { n: Math.abs(days) }), color: C.red }
     if (days <= 30) return { label: t('rep.expiresIn', { n: days }), color: C.yellow }
     return { label: t('rep.validUntil', { date: formatDate(latest.expiry_date) }), color: C.green }

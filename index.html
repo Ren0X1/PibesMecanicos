@@ -92,6 +92,13 @@
       /* Cifras siempre de ancho fijo: las columnas no bailan */
       .num { font-variant-numeric: tabular-nums; }
 
+      /* Un icono no se aplasta para hacer sitio al texto. */
+      svg.lucide { flex-shrink: 0; }
+
+      /* Filas que se pulsan enteras: se iluminan, no se encogen. */
+      .pm-fila:active:not(:disabled) { transform: none; }
+      @media (hover: hover) { .pm-fila:hover { background: rgba(127,127,127,.07) !important; } }
+
       /* Las cifras que ruedan (Roll): cada dígito es una columna del
          0 al 9 pintada con ::before, así el texto real del número es
          el único que hay en la página (lo leen los lectores y los

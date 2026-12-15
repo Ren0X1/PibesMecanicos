@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import { ShieldCheck, ShieldAlert, ShieldX, Plus, Edit2, Trash2, Save, Calendar } from 'lucide-react'
 import { theme, css } from '../lib/theme.js'
-import { t, useLang, fmtDate } from '../lib/i18n.js'
-import { formatDate } from '../lib/constants.js'
+import { t, fmtMoney } from '../lib/i18n.js'
+import { formatDate, diasHasta } from '../lib/constants.js'
 import { createItvRecord, updateItvRecord, deleteItvRecord } from '../lib/api.js'
 import { Modal, Field, ResponsiveGrid2, DateInput, NumInput, useConfirm } from './ui.jsx'
 
@@ -18,9 +18,7 @@ function getItvStatus(record) {
   if (record.result === 'desfavorable' && !record.resolved) return { status: 'defects', label: t('itv.pendingFix'), color: theme.yellow }
   if (!record.expiry_date) return { status: 'unknown', label: t('itv.noExpiry'), color: theme.muted }
 
-  const today = new Date()
-  const expiry = new Date(record.expiry_date)
-  const daysLeft = Math.floor((expiry - today) / 86400000)
+  const daysLeft = diasHasta(record.expiry_date)
 
   if (daysLeft < 0) return { status: 'expired', label: t('itv.expiredAgo', { n: Math.abs(daysLeft) }), color: theme.red }
   if (daysLeft <= 30) return { status: 'soon', label: t('itv.expiresIn', { n: daysLeft }), color: theme.yellow }
@@ -213,7 +211,7 @@ export default function ItvCard({ carId, itvRecords, onReload, onToast, isMobile
                 <div style={{ fontSize: 12, color: theme.muted, marginTop: 4 }}>
                   {t('itv.inspectedOn', { date: formatDate(latest.inspection_date) })} · {RESULTS.find(r => r.value === latest.result)?.label}
                   {latest.station ? ` · ${latest.station}` : ''}
-                  {latest.cost ? ` · ${latest.cost}€` : ''}
+                  {latest.cost ? ` · ${fmtMoney(latest.cost, 2)}` : ''}
                   {latest.defects && <span style={{ color: theme.yellow }}> · {latest.defects}</span>}
                 </div>
               )}

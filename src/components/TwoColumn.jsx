@@ -44,9 +44,11 @@ export default function TwoColumn({ children, context, narrow = 'below' }) {
 
   if (!two || !context) {
     if (!context || narrow === 'hide') return <>{children}</>
+    /* En estrecho los paneles van debajo, con su aire: iban pegados. */
+    const apilado = <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, margin: '12px 0' }}>{context}</div>
     return narrow === 'above'
-      ? <>{context}{children}</>
-      : <>{children}{context}</>
+      ? <>{apilado}{children}</>
+      : <>{children}{apilado}</>
   }
 
   return (
@@ -77,7 +79,7 @@ export function Panel({ title, right, children, pad = 13, onClick }) {
   return (
     <div style={{
       background: theme.card,
-      border: `1px solid ${theme.border}`,
+      border: `1px solid ${theme.border}`, borderRadius: 8, overflow: 'hidden',
       display: 'flex', flexDirection: 'column', minWidth: 0,
     }}>
       {title != null && (
@@ -86,7 +88,7 @@ export function Panel({ title, right, children, pad = 13, onClick }) {
           padding: '10px 13px',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
         }}>
-          <span style={css.lbl}>{title}</span>
+          <h3 style={{ ...css.h3, fontSize: 14 }}>{title}</h3>
           {right != null && (
             <span
               onClick={onClick}
@@ -113,7 +115,7 @@ export function Figure({ label, value, color, note }) {
       {note && (
         <div style={{
           ...css.lbl, fontSize: 10.5, marginTop: 4,
-          textTransform: 'none', letterSpacing: '0.04em',
+          textTransform: 'none', letterSpacing: 0,
         }}>{note}</div>
       )}
     </div>
@@ -147,7 +149,7 @@ export function AttentionList({ items, empty }) {
     return (
       <p style={{
         ...css.lbl, fontSize: 11, textTransform: 'none',
-        letterSpacing: '0.04em', color: theme.muted, margin: 0,
+        letterSpacing: 0, color: theme.muted, margin: 0,
       }}>{empty}</p>
     )
   }
@@ -160,15 +162,15 @@ export function AttentionList({ items, empty }) {
           borderBottom: i === items.length - 1 ? 'none' : `1px solid ${theme.border}`,
         }}>
           <span style={{
-            width: 3, alignSelf: 'stretch', flexShrink: 0,
+            width: 3, alignSelf: 'stretch', flexShrink: 0, borderRadius: 2,
             background: it.color || theme.accent,
           }} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{
-              fontSize: 12.5, color: theme.text, fontWeight: 600,
+              fontSize: 13.5, color: theme.white, fontWeight: 500,
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>{it.title}</div>
-            {it.sub && <div style={{ ...css.lbl, fontSize: 10.5, marginTop: 2 }}>{it.sub}</div>}
+            {it.sub && <div style={{ ...css.lbl, marginTop: 1 }}>{it.sub}</div>}
           </div>
           {it.value != null && (
             <span style={{ ...css.num, fontSize: 12, color: it.color || theme.muted, flexShrink: 0 }}>

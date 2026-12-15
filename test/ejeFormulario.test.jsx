@@ -43,7 +43,8 @@ async function montar(props) {
   await act(async () => { await Promise.resolve() })
   return {
     host,
-    boton: (texto) => [...host.querySelectorAll('button')]
+    /* El formulario va en un portal: cuelga de body, no de host. */
+    boton: (texto) => [...document.body.querySelectorAll('button')]
       .find(b => b.textContent.trim().toLowerCase() === texto.toLowerCase()),
     limpiar: async () => { await act(async () => { root.unmount() }); host.remove() },
   }
@@ -81,7 +82,7 @@ describe('guardar sin elegir lado', () => {
       parts: [{ id: 'p-1', name: 'Neumático delantero', reference: 'PS4' }],
     })
 
-    const select = [...m.host.querySelectorAll('select')]
+    const select = [...document.body.querySelectorAll('select')]
       .find(s => [...s.options].some(o => o.textContent.includes('PS4')))
     expect(select).toBeTruthy()
 

@@ -184,7 +184,7 @@ export const css = {
       background: bg || theme.accent, color: color || theme.accentInk,
       border: 'none', borderRadius: 6, padding: '0 14px', minHeight: 36,
       fontFamily: FONT.sans, fontSize: 14, fontWeight: 500,
-      cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8,
+      cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
       transition: 'background .15s, opacity .15s, transform .14s cubic-bezier(.22,1,.36,1)', whiteSpace: 'nowrap',
     }
   },
@@ -193,7 +193,7 @@ export const css = {
       background: bg || theme.accent, color: color || theme.accentInk,
       border: 'none', borderRadius: 6, padding: '0 10px', minHeight: 30,
       fontFamily: FONT.sans, fontSize: 13, fontWeight: 500,
-      cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
+      cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
       whiteSpace: 'nowrap', transition: 'background .15s, opacity .15s, transform .14s cubic-bezier(.22,1,.36,1)',
     }
   },
@@ -203,7 +203,7 @@ export const css = {
       background: theme.raised, color: theme.white,
       border: '1px solid transparent', borderRadius: 6, padding: '0 14px', minHeight: 36,
       fontFamily: FONT.sans, fontSize: 14, fontWeight: 500,
-      cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8,
+      cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
       whiteSpace: 'nowrap', transition: 'background .15s, opacity .15s, transform .14s cubic-bezier(.22,1,.36,1)',
     }
   },

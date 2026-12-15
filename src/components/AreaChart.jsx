@@ -55,14 +55,15 @@ export default function AreaChart({
   const lineaRef = useRef(null)
   const areaRef = useRef(null)
 
-  /* M7 · la línea se dibuja al aparecer. El patrón de trazo existe
-     solo mientras se anima: con vector-effect, dejarlo puesto en
-     reposo deja huecos en la línea. */
+  /* M7 · la línea se dibuja al aparecer. */
   useEffect(() => {
     const linea = lineaRef.current, area = areaRef.current
     if (!linea || typeof linea.animate !== 'function') return
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    linea.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }],
+    /* Una cortina que se abre de izquierda a derecha. Con el truco
+       del guion (strokeDashoffset) la línea salía a trozos: el
+       lienzo va estirado y el trazo no, y las dos medidas no casan. */
+    linea.animate([{ clipPath: 'inset(-10% 100% -10% 0)' }, { clipPath: 'inset(-10% 0 -10% 0)' }],
       { duration: 900, easing: 'cubic-bezier(.16,1,.3,1)' })
     area?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 450, easing: 'ease', fill: 'backwards' })
   }, [])
@@ -135,12 +136,14 @@ export default function AreaChart({
         <polygon points={area} fill={`url(#a-${uid})`} />
         {hasSplit && <polygon points={areaLow} fill={`url(#b-${uid})`} />}
       </g>
-      <polyline ref={dibujo ? lineaRef : undefined} pathLength="1" points={areaLine} fill="none" stroke={up} strokeWidth="2"
-        vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
-      {hasSplit && (
-        <polyline points={areaLineLow} fill="none" stroke={low} strokeWidth="1.6"
+      <g ref={dibujo ? lineaRef : undefined}>
+        <polyline points={areaLine} fill="none" stroke={up} strokeWidth="2"
           vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
-      )}
+        {hasSplit && (
+          <polyline points={areaLineLow} fill="none" stroke={low} strokeWidth="1.6"
+            vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+        )}
+      </g>
     </>
   )
   const desliza = 'left .16s cubic-bezier(.22,1,.36,1), top .16s cubic-bezier(.22,1,.36,1), transform .16s cubic-bezier(.22,1,.36,1)'

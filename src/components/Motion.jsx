@@ -83,7 +83,7 @@ export function Pliega({ abierto, children }) {
       animate={{ height: abierto ? 'auto' : 0, opacity: abierto ? 1 : 0 }}
       transition={{ duration: MOTION.t.open, ease: MOTION.ease.out }}
       style={{ overflow: 'hidden' }}
-      aria-hidden={!abierto}>
+      aria-hidden={!abierto} inert={!abierto}>
       {children}
     </m.div>
   )

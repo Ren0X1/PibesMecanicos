@@ -3,6 +3,7 @@ import { Car, Bike, Shield, LogOut, Wrench, Users, Sun, Moon, BarChart3, Bell, S
 import * as mo from 'motion/react-m'
 import { theme, css, FONT, getThemeMode, MOTION } from '../lib/theme.js'
 import { getCars } from '../lib/api.js'
+import { pedirCoche } from '../lib/abrirCoche.js'
 import { useIsMobile } from '../lib/useIsMobile.js'
 import { useIsTouch } from '../lib/useTouch.js'
 import { t, useLang } from '../lib/i18n.js'
@@ -32,11 +33,6 @@ export function Brand({ size = 26, fontSize = 15 }) {
     </div>
   )
 }
-
-/* La barra lateral abre la ficha de un vehículo sin conocer al
-   garaje: avisa con un evento y Dashboard, que es quien guarda el
-   vehículo abierto, lo recoge. */
-export const ABRIR_COCHE = 'pm:abrir-coche'
 
 export default function Nav({ user, view, setView, onLogout, dataVersion, onToggleTheme, onOpenSettings }) {
   useLang()
@@ -71,7 +67,13 @@ export default function Nav({ user, view, setView, onLogout, dataVersion, onTogg
 
   const iconBtn = {
     background: 'none', border: 'none', color: theme.mutedLight,
-    cursor: 'pointer', display: 'flex', padding: 5,
+    cursor: 'pointer', display: 'grid', placeItems: 'center', padding: 0, width: 36, height: 36,
+  }
+  /* A dónde lleva pulsar una notificación: a la ficha de su vehículo
+     o a la sección donde se resuelve. */
+  const irA = ({ coche, view: v }) => {
+    setView(v || 'dashboard')
+    if (coche) pedirCoche(coche)
   }
 
   // ─── MÓVIL: barra superior + navegación inferior ───
@@ -86,13 +88,13 @@ export default function Nav({ user, view, setView, onLogout, dataVersion, onTogg
              debajo del reloj. */
           paddingTop: 'env(safe-area-inset-top, 0)',
         }}>
-          <div style={{ ...css.flexBetween, height: 52, padding: '0 14px' }}>
+          <div style={{ ...css.flexBetween, height: 52, padding: '0 8px 0 16px' }}>
             <Brand size={26} fontSize={15} />
-            <div style={{ ...css.flex, gap: 8 }}>
+            <div style={{ ...css.flex, gap: 2 }}>
               <button onClick={onToggleTheme} title={isDark ? t('nav.lightMode') : t('nav.darkMode')} style={iconBtn}>
                 {isDark ? <Sun size={18} /> : <Moon size={18} />}
               </button>
-              <NotificationCenter userId={user.id} isMobile={m} dataVersion={dataVersion} />
+              <NotificationCenter userId={user.id} isMobile={m} dataVersion={dataVersion} onIr={irA} />
               <button onClick={onOpenSettings} title={t('nav.settings')} style={iconBtn}><Settings size={18} /></button>
               <button onClick={onLogout} title={t('nav.logout')} style={iconBtn}><LogOut size={18} /></button>
             </div>
@@ -115,7 +117,7 @@ export default function Nav({ user, view, setView, onLogout, dataVersion, onTogg
                 background: 'transparent', border: 'none',
                 padding: '10px 0 12px', minHeight: 56, justifyContent: 'center', cursor: 'pointer',
                 color: on ? theme.white : theme.mutedLight,
-                fontFamily: FONT.sans, fontSize: 11.5, fontWeight: on ? 600 : 500,
+                fontFamily: FONT.sans, fontSize: 'clamp(10px, 2.9vw, 11px)', letterSpacing: '-0.015em', fontWeight: on ? 600 : 500,
               }}>
                 <Icon size={21} strokeWidth={on ? 2 : 1.7} />
                 <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
@@ -130,7 +132,7 @@ export default function Nav({ user, view, setView, onLogout, dataVersion, onTogg
   }
 
   // ─── ESCRITORIO: la barra lateral ───
-  return <Lateral {...{ user, view, setView, onLogout, dataVersion, onToggleTheme, onOpenSettings, tabs, isDark, coches, abierto, iconBtn }} />
+  return <Lateral {...{ user, view, setView, onLogout, dataVersion, onToggleTheme, onOpenSettings, tabs, isDark, coches, abierto, iconBtn, irA }} />
 
 }
 
@@ -139,7 +141,7 @@ export default function Nav({ user, view, setView, onLogout, dataVersion, onTogg
    mientras la barra está puesta (en el móvil no hay). */
 const LADO = 240
 
-function Lateral({ user, view, setView, onLogout, dataVersion, onToggleTheme, onOpenSettings, tabs, isDark, coches, abierto, iconBtn }) {
+function Lateral({ user, view, setView, onLogout, dataVersion, onToggleTheme, onOpenSettings, tabs, isDark, coches, abierto, iconBtn, irA }) {
   useEffect(() => {
     document.documentElement.style.setProperty('--pm-side', LADO + 'px')
     return () => document.documentElement.style.setProperty('--pm-side', '0px')
@@ -156,7 +158,7 @@ function Lateral({ user, view, setView, onLogout, dataVersion, onToggleTheme, on
     style={{ position: 'absolute', inset: 0, background: theme.raised, borderRadius: 6, zIndex: 0 }} />
   const abrir = (id) => {
     setView('dashboard')
-    window.dispatchEvent(new CustomEvent(ABRIR_COCHE, { detail: { id } }))
+    pedirCoche(id)
   }
   return (
     <aside style={{
@@ -172,7 +174,7 @@ function Lateral({ user, view, setView, onLogout, dataVersion, onToggleTheme, on
           const on = view === x.id && !(x.id === 'dashboard' && abierto)
           const Icon = x.icon
           return (
-            <button key={x.id} onClick={() => { setView(x.id); if (x.id === 'dashboard' && abierto) window.dispatchEvent(new CustomEvent(ABRIR_COCHE, { detail: { id: null } })) }}
+            <button key={x.id} onClick={() => { setView(x.id); if (x.id === 'dashboard' && abierto) pedirCoche(null) }}
               style={item(on)} aria-current={on ? 'page' : undefined}>
               {on && fondo}
               <span style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -205,8 +207,8 @@ function Lateral({ user, view, setView, onLogout, dataVersion, onToggleTheme, on
       )}
 
       <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: `1px solid ${theme.border}` }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '0 4px 8px' }}>
-          <NotificationCenter userId={user.id} isMobile={false} dataVersion={dataVersion} />
+        <NotificationCenter userId={user.id} isMobile={false} dataVersion={dataVersion} onIr={irA} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2, padding: '4px 0 6px' }}>
           <button onClick={onToggleTheme} title={isDark ? t('nav.lightMode') : t('nav.darkMode')} aria-label={isDark ? t('nav.lightMode') : t('nav.darkMode')} style={iconBtn}>
             {isDark ? <Sun size={17} /> : <Moon size={17} />}
           </button>

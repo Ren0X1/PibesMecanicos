@@ -3,13 +3,13 @@ import { Car, Plus, Trash2, Save, ChevronRight } from 'lucide-react'
 import { theme, css, FONT } from '../lib/theme.js'
 import { useIsMobile } from '../lib/useIsMobile.js'
 import { getCars, createCar, deleteCar, getMaintenanceRecords, getCarParts, getItvRecords } from '../lib/api.js'
-import { FUEL_TYPES, TRANS_TYPES, VEHICLE_TYPES, MAINT_TYPES, fuelLabel, transLabel, maintLabel, healthScore, byUrgency } from '../lib/constants.js'
+import { FUEL_TYPES, TRANS_TYPES, VEHICLE_TYPES, MAINT_TYPES, fuelLabel, transLabel, maintLabel, healthScore, byUrgency, diasHasta } from '../lib/constants.js'
 import { Modal, Field, Loader, ResponsiveGrid2, NumInput, Gauge, StatusBadge, useConfirm } from './ui.jsx'
 import { t, useLang, fmtNum } from '../lib/i18n.js'
 import CarDetail from './CarDetail.jsx'
 import { MaintIcon } from '../lib/maintIcons.jsx'
 import { Roll, Entra } from './Motion.jsx'
-import { ABRIR_COCHE } from './Nav.jsx'
+import { alPedirCoche, recogerCoche } from '../lib/abrirCoche.js'
 
 function CarFormModal({ open, onClose, onSave }) {
   useLang()
@@ -88,22 +88,20 @@ function urgentesDe(car, meta) {
     }))
   const dias = itvDias(mt.itv)
   if (dias !== null && dias <= 30) {
-    lista.push({ key: `${car.id}-itv`, car, status: dias <= 0 ? 'overdue' : 'warn', icon: 'itv', name: t('itv.short'), days: dias })
+    lista.push({ key: `${car.id}-itv`, car, status: dias < 0 ? 'overdue' : 'warn', icon: 'itv', name: t('itv.short'), days: dias })
   }
   const rango = { overdue: 0, warn: 1 }
   return lista.sort((a, b) => rango[a.status] - rango[b.status])
 }
 
-const itvDias = (itv) => (itv?.expiry_date
-  ? Math.floor((new Date(itv.expiry_date) - new Date()) / 86400000)
-  : null)
+const itvDias = (itv) => diasHasta(itv?.expiry_date)
 
 /* «Queda»: los km que faltan o los que se ha pasado; o los días de
    la ITV. */
 function quedaTexto(x) {
-  if (x.days != null) return x.days <= 0 ? t('dash.itvExpired') : t('itv.days', { n: x.days })
+  if (x.days != null) return x.days < 0 ? t('dash.itvExpired') : t('itv.days', { n: x.days })
   if (x.left == null) return '—'
-  return x.left <= 0 ? t('maint.overBy', { km: fmtNum(-x.left) }) : `${fmtNum(x.left)} ${t('common.km')}`
+  return `${x.left < 0 ? '−' : ''}${fmtNum(Math.abs(x.left))} ${t('common.km')}`
 }
 const colorEstado = (st) => (st === 'overdue' ? theme.red : st === 'warn' ? theme.yellow : theme.white)
 
@@ -129,18 +127,18 @@ function VehicleCard({ car, meta, onOpen, onDelete, mob }) {
   const primero = urgentesDe(car, mt)[0] || null
   const dias = itvDias(mt.itv)
   const celda = { padding: mob ? '12px 14px' : '14px 18px', minWidth: 0 }
-  const cifra = { ...css.num, fontSize: mob ? 16 : 19, fontWeight: 500, color: theme.white, marginTop: 3, whiteSpace: 'nowrap' }
+  const cifra = { ...css.num, fontSize: mob ? 15.5 : 19, fontWeight: 500, color: theme.white, marginTop: 3, whiteSpace: 'nowrap' }
 
   return (
     <article onClick={onOpen}
-      style={{ ...css.card, padding: 0, marginBottom: 0, cursor: 'pointer', overflow: 'hidden', transition: 'border-color .18s ease, transform .14s cubic-bezier(.22,1,.36,1)' }}
+      style={{ ...css.card, padding: 0, marginBottom: 0, cursor: 'pointer', overflow: 'hidden', display: 'flex', flexDirection: 'column', transition: 'border-color .18s ease, transform .14s cubic-bezier(.22,1,.36,1)' }}
       onMouseEnter={e => { e.currentTarget.style.borderColor = theme.rule }}
       onMouseLeave={e => { e.currentTarget.style.borderColor = theme.border }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: mob ? '14px 14px' : '16px 18px' }}>
         <Gauge value={score} color={gaugeColor} size={40} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <h3 style={{ ...css.h3, fontSize: 16 }}>{car.brand} {car.model}</h3>
-          <div style={{ ...css.lbl, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ ...css.lbl, marginTop: 2 }}>
             {[car.plate, fuelLabel(car.fuel), transLabel(car.transmission), car.year].filter(Boolean).join(' · ')}
           </div>
         </div>
@@ -150,13 +148,13 @@ function VehicleCard({ car, meta, onOpen, onDelete, mob }) {
         </button>
         <ChevronRight size={17} color={theme.mutedLight} />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', borderTop: `1px solid ${theme.border}` }}>
+      <div style={{ flex: 1, display: 'grid', gridTemplateColumns: mob ? 'minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr)' : 'repeat(3, minmax(0, 1fr))', borderTop: `1px solid ${theme.border}` }}>
         <div style={celda}>
           <div style={css.lbl}>{t('car.nextUp')}</div>
           <div style={{ ...cifra, fontWeight: 600, color: primero ? colorEstado(primero.status) : theme.green, ...(primero ? {} : { fontFamily: 'inherit' }) }}>
             {primero ? <Roll text={quedaTexto(primero)} /> : <span style={{ fontFamily: 'inherit', fontSize: 15, fontWeight: 500 }}>{t('dash.upToDate')}</span>}
           </div>
-          {primero && <div style={{ ...css.lbl, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{primero.name}</div>}
+          {primero && <div style={{ ...css.lbl, marginTop: 2, lineHeight: 1.3 }}>{primero.name}</div>}
         </div>
         <div style={{ ...celda, borderLeft: `1px solid ${theme.border}` }}>
           <div style={css.lbl}>{t('car.tabKm')}</div>
@@ -164,8 +162,8 @@ function VehicleCard({ car, meta, onOpen, onDelete, mob }) {
         </div>
         <div style={{ ...celda, borderLeft: `1px solid ${theme.border}` }}>
           <div style={css.lbl}>{t('itv.short')}</div>
-          <div style={{ ...cifra, color: dias !== null && dias <= 0 ? theme.red : dias !== null && dias <= 30 ? theme.yellow : theme.white }}>
-            {dias === null ? '—' : dias <= 0 ? t('dash.itvExpired') : t('itv.days', { n: dias })}
+          <div style={{ ...cifra, color: dias !== null && dias < 0 ? theme.red : dias !== null && dias <= 30 ? theme.yellow : theme.white }}>
+            {dias === null ? '—' : dias < 0 ? t('dash.itvExpired') : t('itv.days', { n: dias })}
           </div>
         </div>
       </div>
@@ -175,7 +173,7 @@ function VehicleCard({ car, meta, onOpen, onDelete, mob }) {
 
 /* «Lo que toca en tus vehículos»: todo junto y por urgencia, para no
    tener que entrar coche por coche. */
-function Pendientes({ cars, meta, onOpen }) {
+function Pendientes({ cars, meta, onOpen, mob }) {
   const todos = cars.flatMap(c => urgentesDe(c, meta[c.id]))
     .sort((a, b) => ({ overdue: 0, warn: 1 })[a.status] - ({ overdue: 0, warn: 1 })[b.status])
   return (
@@ -190,16 +188,18 @@ function Pendientes({ cars, meta, onOpen }) {
         <Entra key={x.key} delay={i * 0.04}>
           <div onClick={() => onOpen(x.car.id)} role="button" tabIndex={0}
             onKeyDown={e => { if (e.key === 'Enter') onOpen(x.car.id) }}
-            style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 18px', borderTop: `1px solid ${theme.border}`, cursor: 'pointer', transition: 'background .18s ease' }}
+            style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: mob ? '8px 14px' : '8px 18px', borderTop: `1px solid ${theme.border}`, cursor: 'pointer', transition: 'background .18s ease' }}
             onMouseEnter={e => { e.currentTarget.style.background = theme.cardHover }}
             onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
             <MaintIcon id={x.icon} color={theme.mutedLight} size={16} />
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', color: theme.white, fontWeight: 500 }}>{x.name}</span>
-              <span style={{ ...css.lbl, display: 'block' }}>{x.car.brand} {x.car.model}</span>
+              <span style={{ display: 'block', color: theme.white, fontWeight: 500, lineHeight: 1.3 }}>{x.name}</span>
+              <span style={{ ...css.lbl, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.car.brand} {x.car.model}</span>
             </span>
-            <StatusBadge status={x.status} />
-            <span style={{ ...css.num, minWidth: 96, textAlign: 'right', color: colorEstado(x.status) }}>{quedaTexto(x)}</span>
+            {/* En el móvil la pastilla se comía el nombre: ahí el
+                estado lo dice el color de la cifra. */}
+            {!mob && <StatusBadge status={x.status} />}
+            <span style={{ ...css.num, minWidth: mob ? 0 : 96, whiteSpace: 'nowrap', textAlign: 'right', color: colorEstado(x.status) }}>{quedaTexto(x)}</span>
           </div>
         </Entra>
       ))}
@@ -217,15 +217,13 @@ export default function Dashboard({ user, onToast }) {
   const [carMeta, setCarMeta] = useState({})
   const [loading, setLoading] = useState(true)
   const [showNewCar, setShowNewCar] = useState(false)
-  const [selectedCarId, setSelectedCarId] = useState(null)
+  /* Si alguien pidió un vehículo antes de que el garaje existiera, se
+     abre ese. */
+  const [selectedCarId, setSelectedCarId] = useState(recogerCoche)
 
   /* La barra lateral abre fichas con un evento; y se le dice cuál
      está abierta, para marcarla. */
-  useEffect(() => {
-    const f = e => setSelectedCarId(e.detail?.id ?? null)
-    window.addEventListener(ABRIR_COCHE, f)
-    return () => window.removeEventListener(ABRIR_COCHE, f)
-  }, [])
+  useEffect(() => alPedirCoche(setSelectedCarId), [])
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('pm:coche-abierto', { detail: { id: selectedCarId } }))
   }, [selectedCarId])
@@ -262,6 +260,8 @@ export default function Dashboard({ user, onToast }) {
     catch (err) { onToast(t('common.error') + ': ' + err.message, 'error') }
   }
 
+  if (loading) return <div style={css.container}><Loader text={t('common.loading')} /></div>
+
   if (selectedCarId) {
     const car = cars.find(c => c.id === selectedCarId)
     if (!car) { setSelectedCarId(null); return null }
@@ -273,8 +273,6 @@ export default function Dashboard({ user, onToast }) {
       </div>
     )
   }
-
-  if (loading) return <div style={css.container}><Loader text={t('common.loading')} /></div>
 
   const needAttention = cars.filter(c => {
     const { overdue, warn } = healthScore((carMeta[c.id] || {}).maint, c.current_km)
@@ -326,7 +324,7 @@ export default function Dashboard({ user, onToast }) {
               />
             ))}
           </div>
-          <Pendientes cars={cars} meta={carMeta} onOpen={id => setSelectedCarId(id)} />
+          <Pendientes mob={mob} cars={cars} meta={carMeta} onOpen={id => setSelectedCarId(id)} />
           </>
         )}
       </Entra>

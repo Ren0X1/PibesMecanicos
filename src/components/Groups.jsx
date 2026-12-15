@@ -56,7 +56,7 @@ function CarViewer({ car, onClose, isMobile }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
           <h3 style={{ ...css.h2, fontSize: 18 }}>{car.brand} {car.model}</h3>
           <span style={css.badge(theme.accentSoft, theme.accent)}>{car.plate}</span>
-          <span style={{ ...css.flex, gap: 4, fontSize: 12, color: theme.muted }}><Gauge size={13} />{car.current_km?.toLocaleString()} km</span>
+          <span style={{ ...css.flex, gap: 4, fontSize: 12, color: theme.muted }}><Gauge size={13} />{fmtNum(car.current_km)} {t('common.km')}</span>
         </div>
         <div style={{ display: 'flex', gap: 12, fontSize: 12, color: theme.muted, flexWrap: 'wrap' }}>
           <span><Calendar size={12} /> {car.year}</span>
@@ -68,7 +68,7 @@ function CarViewer({ car, onClose, isMobile }) {
             latest_itv.result === 'favorable' ? theme.greenSoft : theme.yellowSoft,
             latest_itv.result === 'favorable' ? theme.green : theme.yellow
           )}>{t('itv.short')}: {itvResultLabel(latest_itv.result)}</span>}
-          {avgConsumption && <span style={css.badge('rgba(59,130,246,0.12)', theme.accent)}>⛽ {avgConsumption} L/100</span>}
+          {avgConsumption && <span style={css.badge(theme.accentSoft, theme.accent)}><Fuel size={11} /> {fmtNum(avgConsumption, 1)} L/100</span>}
         </div>
       </div>
 
@@ -258,7 +258,7 @@ function GroupDetail({ group, user, onBack, onToast, isMobile, split }) {
                             <span style={css.badge(theme.accentSoft, theme.accent)}>{car.plate}</span>
                           </div>
                           <div style={{ display: 'flex', gap: 10, marginTop: 4, fontSize: 12, color: theme.muted }}>
-                            <span>{car.current_km?.toLocaleString()} km</span>
+                            <span>{fmtNum(car.current_km)} {t('common.km')}</span>
                             <span>{car.year}</span>
                             <span>{car.fuel}</span>
                           </div>
@@ -399,7 +399,6 @@ function GroupDetail({ group, user, onBack, onToast, isMobile, split }) {
       {/* Group header card */}
       <div style={{
         ...css.card, padding: isMobile ? 16 : 20, marginBottom: 16,
-        background: `linear-gradient(135deg, ${theme.accentSoft}, ${theme.card})`,
         border: `1px solid ${theme.accent}33`,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -644,13 +643,11 @@ export default function Groups({ user, onToast }) {
               {invitations.map(inv => (
                 <div key={inv.id} style={{
                   ...css.card, padding: mob ? 14 : 18, marginBottom: 0,
-                  background: `linear-gradient(135deg, ${theme.accentSoft}, ${theme.card})`,
-                  border: `1px solid ${theme.accent}44`,
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <div style={{ background: theme.accent, padding: 10, display: 'flex' }}>
-                        <Sparkles size={20} color="#000" />
+                      <div style={{ background: theme.raised, borderRadius: 8, padding: 10, display: 'flex' }}>
+                        <Users size={20} color={theme.white} />
                       </div>
                       <div>
                         <h3 style={{ ...css.h3, marginBottom: 2 }}>{inv.groups?.name}</h3>

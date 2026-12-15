@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { RotateCcw, LogOut, FlaskConical } from 'lucide-react'
+import { useMediaQuery } from '../lib/useTouch.js'
 import { theme, css, FONT } from '../lib/theme.js'
 import { useIsMobile } from '../lib/useIsMobile.js'
 import { resetDemo } from '../lib/api.js'
@@ -18,6 +19,8 @@ export default function DemoBanner({ onReset }) {
   const confirmar = useConfirm()
   const mob = useIsMobile()
   const [busy, setBusy] = useState(false)
+  /* La frase larga solo cuando cabe entera, barra lateral incluida. */
+  const corto = !useMediaQuery('(min-width: 1200px)')
 
   /* El garaje de escritorio calcula su alto con el viewport, así que
      necesita saber cuánto ocupa esta franja. */
@@ -44,7 +47,7 @@ export default function DemoBanner({ onReset }) {
     border: `1px solid ${theme.accentInk}55`,
     color: theme.accentInk,
     cursor: 'pointer', flexShrink: 0,
-    display: 'inline-flex', alignItems: 'center', gap: 6,
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
     padding: '4px 9px', minHeight: 26,
     fontFamily: FONT.sans, fontSize: 13, fontWeight: 500,
     letterSpacing: 0, textTransform: 'none',
@@ -69,11 +72,11 @@ export default function DemoBanner({ onReset }) {
           flex: 1, minWidth: 0,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>
-          {mob ? t('demo.bannerShort') : t('demo.banner')}
+          {corto ? t('demo.bannerShort') : t('demo.banner')}
         </span>
 
-        <button onClick={handleReset} disabled={busy} title={t('demo.resetConfirm')} style={btn}>
-          <RotateCcw size={11} /> {t('demo.reset')}
+        <button onClick={handleReset} disabled={busy} title={t('demo.reset')} aria-label={t('demo.reset')} style={btn}>
+          <RotateCcw size={12} /> {!mob && t('demo.reset')}
         </button>
 
         {/* Salir: fondo macizo para que se distinga del de reiniciar */}

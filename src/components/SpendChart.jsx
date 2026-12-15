@@ -74,7 +74,7 @@ export default function SpendChart({ maintenance, fuelLogs, jobs, height = 60 })
   if (sum === 0) {
     return (
       <div style={{ padding: '18px 14px' }}>
-        <p style={{ ...css.lbl, textTransform: 'none', letterSpacing: '0.03em', fontSize: 11 }}>
+        <p style={{ ...css.lbl, textTransform: 'none', letterSpacing: 0, fontSize: 11 }}>
           {t('chart.noSpend')}
         </p>
       </div>
@@ -100,7 +100,7 @@ export default function SpendChart({ maintenance, fuelLogs, jobs, height = 60 })
           )}
         </div>
 
-        <div style={{ ...css.lbl, fontSize: 10.5, marginTop: 6, textTransform: 'none', letterSpacing: '0.04em' }}>
+        <div style={{ ...css.lbl, fontSize: 10.5, marginTop: 6, textTransform: 'none', letterSpacing: 0 }}>
           {delta != null
             ? t('chart.vsPrev', { prev: fmtMoney(prev), avg: fmtMoney(avg) })
             : `${t('chart.average')} ${fmtMoney(avg)}`}

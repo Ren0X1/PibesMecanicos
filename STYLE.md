@@ -1,12 +1,13 @@
-# Acero — sistema de diseño
+# Libro (D1) — sistema de diseño
 
-Pibes Mecánicos es una herramienta de taller, no una revista. Lo
-que se mira aquí son cifras: kilómetros, fechas, euros. Todo lo
-demás está para que esas cifras se lean rápido y sin ruido.
+Pibes Mecánicos es un cuaderno de taller. Lo que se mira aquí son
+cifras: kilómetros, fechas, euros. Todo lo demás está para que esas
+cifras se lean rápido y sin ruido.
 
-El sistema se llama **Acero**. Se resume en una frase: *fondo
-grafito, un solo color, cero esquinas redondeadas y filetes de un
-píxel en vez de sombras.*
+El sistema se llama **Libro**, como un buen libro de cuentas. Se
+resume en una frase: *la interfaz va en tinta y el color es solo para
+los datos.* Sustituye a «Acero» (grafito, esquinas rectas, rótulos en
+mayúsculas).
 
 ---
 
@@ -16,9 +17,8 @@ píxel en vez de sombras.*
 un componente.** Todo sale de `src/lib/theme.js`, que es la única
 fuente. Si hace falta un color nuevo, se añade allí.
 
-`theme` es un `Proxy`: al leer `theme.accent` devuelve el color
-del tema y del acento que estén activos **en ese momento**. Por
-eso:
+`theme` es un `Proxy`: al leer `theme.data` devuelve el color que
+toca **en ese momento**. Por eso:
 
 ```js
 // MAL: se congela el color del tema con el que arrancó la página
@@ -29,54 +29,44 @@ const panel = () => ({ background: theme.card })
 ```
 
 Lo mismo con los objetos de `css`: son *getters*, no constantes.
-Un objeto de estilo declarado a nivel de módulo que lea `theme.X`
-deja de responder al cambio de tema claro/oscuro y al cambio de
-acento. Ha pasado ya dos veces.
 
 ---
 
 ## 2. Color
 
+### Tinta y datos, que no es lo mismo
+
+| Campo | Qué es | Dónde |
+|-------|--------|-------|
+| `theme.accent` | la **tinta** de la interfaz: negro en claro, blanco en oscuro | botones, lo seleccionado, las pestañas |
+| `theme.accentInk` | el texto que va encima de la tinta | dentro de esos botones |
+| `theme.data` | el **color de los datos**, el que elige el usuario (azul de serie) | gráficas, «hoy» en la carretera, lo que viene |
+
+Si dudas: ¿se pulsa? Tinta. ¿Es información? Color de datos. El
+dinero va en tinta.
+
 ### Fondo y superficies
 
-El fondo es grafito y no lo elige el usuario. Sí elige el acento.
-
-| Papel        | Oscuro    | Claro     | Para qué |
+| Papel        | Claro     | Oscuro    | Para qué |
 |--------------|-----------|-----------|----------|
-| `bg`         | `#121213` | `#f0f0ef` | el fondo de todo |
-| `card`       | `#1a1a1b` | `#f9f9f8` | paneles y tarjetas |
-| `cardHover`  | `#212123` | `#f2f2f0` | la fila señalada |
-| `border`     | `#292929` | `#d8d8d6` | el filete de siempre |
-| `rule`       | `#424244` | `#1f1f20` | el filete que separa de verdad |
-| `input`      | `#0e0e0f` | `#ffffff` | campos de escribir |
+| `bg`         | `#f2f4f7` | `#0f1113` | el fondo de todo |
+| `card`       | `#ffffff` | `#17191c` | tarjetas |
+| `raised`     | `#eef0f3` | `#1f2226` | botones secundarios, la fila elegida |
+| `border`     | `#e3e6ea` | `#26292e` | el filete de siempre |
+| `rule`       | `#d4d7dc` | `#3a3e44` | el filete que separa de verdad |
+| `scrim`      | negro 42 % | negro 60 % | el velo detrás de un formulario |
 
 ### Texto
 
 `white` para titulares y cifras, `text` para el cuerpo, `muted`
 para lo secundario y `mutedLight` para lo que casi no importa.
-Cuatro niveles, ni uno más.
 
 ### Estado
 
 Verde, ámbar y rojo significan siempre lo mismo —al día, próximo,
-vencido— y no se usan para decorar. Cada uno trae su versión
-`Soft` para fondos.
-
-### Acento
-
-Ocho, y el usuario elige. Cada uno lleva dos versiones porque un
-tono que luce sobre grafito es ilegible sobre papel:
-
-```
-mandarina (por defecto) · turquesa · manzana · oro
-coral · frambuesa · púrpura · marfil
-```
-
-Los nombres **no** se guardan en `theme.js`: salen del diccionario
-con `t('accent.<id>')`, porque son texto que se lee.
-
-En las gráficas el mantenimiento va en el acento y el combustible
-en verde, siempre, en toda la aplicación.
+vencido— y no se usan para decorar. Por eso entre los colores de
+datos no hay ni verde menta ni rojo cereza. Sus nombres salen del
+diccionario, con `t('accent.<id>')`.
 
 ---
 
@@ -84,36 +74,35 @@ en verde, siempre, en toda la aplicación.
 
 | Familia         | Dónde |
 |-----------------|-------|
-| **Archivo**     | todo el cuerpo |
-| **Archivo Black** | titulares (`css.h1`, `css.h2`), en mayúsculas y muy apretados |
-| **IBM Plex Mono** | cifras (`css.num`) y micro-rótulos (`css.lbl`) |
+| **Geist**       | todo el texto; los titulares, a peso 600 |
+| **Geist Mono**  | las cifras (`css.num`), con `tabular-nums` |
 
-Dos costumbres que dan el carácter:
-
-- **Las cifras van en mono**, con `font-variant-numeric: tabular-nums`,
-  para que una columna de importes quede alineada por la coma.
-- **Los rótulos son mono, pequeños y en mayúsculas** (`css.lbl`:
-  11 px, `letter-spacing: 0.08em`, en `muted`). Un rótulo nunca
-  compite con el dato que rotula, pero tiene que leerse: iban a
-  9 px, con mucho aire y en `mutedLight`, y al sol en un móvil no
-  se leían. **Nada por debajo de 10 px**, ni en un `style` suelto.
-- **Los iconos son de línea** (lucide), del color del texto que los
-  rodea. Los mantenimientos llevan el suyo en `src/lib/maintIcons.jsx`;
-  el emoji de `constants.js` queda solo para los avisos del sistema,
-  que no pintan componentes.
+- **Nada en mayúsculas**: los rótulos (`css.lbl`) son texto normal, en
+  `muted`.
+- Los iconos son de línea (lucide), del color del texto que los
+  rodea. Los mantenimientos llevan el suyo en `src/lib/maintIcons.jsx`.
+  **Nada de emojis** en pantalla, salvo el 🔧 de la aplicación.
+- Lo que se ha pasado va con un menos: `−1.250 km`, con el «tocaba a»
+  debajo.
 
 ---
 
-## 4. Forma
+## 4. Forma y movimiento
 
-- **Radio cero.** En ninguna parte. `index.html` lo impone y los
-  componentes no lo desmienten.
-- **Sin sombras.** La jerarquía la marca un filete de 1 px y el
-  cambio de fondo entre `bg` y `card`.
-- **Lo seleccionado se marca con un filete al canto**, de 3 px en
-  el acento, no con un relleno.
-- **Sin animaciones**, salvo transiciones de 0,15 s en el estado
-  «encima».
+- Radio de 8 px en tarjetas, 6 en botones y campos, 10 en formularios.
+- Sin degradados. Sombra solo en lo que flota de verdad: un menú o
+  el panel de notificaciones.
+- Un icono con su botón va centrado y con sitio para el dedo.
+
+Las animaciones son de **Motion** (`motion/react-m`) y las curvas y
+los tiempos salen de `MOTION`, en `theme.js`. Lo que entra frena al
+llegar, lo que se va tarda menos, y nunca hay rebote. Las piezas
+están en `Motion.jsx`: `Roll` (la cifra que rueda), `Entra` (la
+pantalla que aparece), `Crece` (la barra) y `Pliega` (lo que se abre).
+
+Con el «movimiento reducido» del sistema puesto, las cosas llegan a
+su sitio sin viajar. Si no ves animaciones en Windows, mira primero
+Accesibilidad → Efectos visuales.
 
 ---
 
@@ -125,15 +114,15 @@ el dedo.
 
 | Desde     | Qué pasa |
 |-----------|----------|
-| 0         | una columna, barra de pestañas abajo, gestos |
+| 0         | una columna, cabecera y barra de secciones abajo, gestos |
 | **1024**  | dos columnas: contenido y columna fija de contexto (iPad mini de lado) |
 | **1400**  | la columna de contexto se ensancha; los grupos pasan a tres columnas |
 | **1800**  | el contenido se ensancha hasta 1760 px |
 
 La anchura máxima del contenido vive en una variable de CSS,
-`--pm-max`, que usan **tanto la barra de arriba como las vistas**.
-Si se cambia en un sitio y no en el otro, la barra deja de estar
-alineada con el contenido, que es un fallo que ya se vio.
+`--pm-max`. En el ordenador la navegación es una **barra lateral**
+fija de 240 px (`Nav.jsx`), que dice su ancho en `--pm-side`: todo
+lo que vaya con `position: fixed` tiene que contar con ella.
 
 ### El lenguaje de dos columnas
 
@@ -154,6 +143,25 @@ defecto), `above` o `hide`. Se usa `hide` para lo que en estrecho
 ya está a un toque en otra pestaña; repetirlo solo alarga la
 página.
 
+### Lo que flota va en un portal
+
+Los formularios (`Modal`) y las notificaciones se pintan con
+`createPortal` en `body`. Las pantallas entran con un `transform`, y
+dentro de algo transformado `position: fixed` deja de medirse contra
+la ventana: los formularios salían por debajo de la pantalla del
+móvil, tapados por la barra.
+
+En el móvil suben desde abajo como una hoja; en el ordenador, los
+formularios van centrados y las notificaciones al lado de la barra
+lateral.
+
+### El texto tiene que caber
+
+Se prueba a **390 y a 360 px de verdad** y en los seis idiomas: el
+alemán y el ruso son los que rompen las cajas. Antes que recortar con
+puntos suspensivos, que el texto baje de línea; si lo que se corta es
+el dato, siempre.
+
 ---
 
 ## 6. Gráficas
@@ -163,16 +171,13 @@ No queda ni una librería de gráficas en el proyecto.
 
 Lo que no es una serie no lleva área. El reparto del gasto entre
 vehículos (Resumen) es una **barra partida**: dos o tres `div` con
-su anchura, en el acento cada vez más apagado. Antes era un área
+su anchura, en el color de datos cada vez más apagado. Antes era un área
 entre dos matrículas, y la pendiente de en medio no significaba
 nada. La barra de estado de la ficha (vencido · próximo · al día ·
 sin apuntar) es lo mismo.
 
 - Dos siluetas apiladas: abajo el combustible, arriba el total.
   La franja de en medio es el taller.
-- Detrás, una copia desenfocada del propio dibujo
-  (`feGaussianBlur`). Sin ella el contorno se queda plano sobre el
-  grafito.
 - El lienzo es `viewBox="0 0 100 100"` con
   `preserveAspectRatio="none"`: la misma gráfica sirve para una
   columna de 290 px y para un panel de 900. Los trazos no se
@@ -206,11 +211,12 @@ en castellano metido directamente en las pantallas.
 
 ## 8. Lo que no se hace
 
-- Redondear esquinas.
-- Poner sombras.
 - Escribir un color, una fuente o un texto a pelo en un componente.
+- Usar el color de los datos en un botón, o la tinta en una gráfica.
 - Declarar un objeto de estilo a nivel de módulo que lea `theme`.
+- Poner degradados, mayúsculas o emojis.
 - Usar una gráfica que no sea la de área.
+- Pintar algo con `position: fixed` sin portal.
 - Distinguir móvil de escritorio por el «user agent» o por el
   ancho de pantalla cuando lo que importa es cómo se apunta: para
   eso están `useIsTouch` y `useCanSwipe`.

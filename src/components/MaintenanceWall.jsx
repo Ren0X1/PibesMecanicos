@@ -46,7 +46,7 @@ export default function MaintenanceWall({ user, message, onLogin, onLogout }) {
             {/* El aviso que haya escrito quien lo apagó; si no hay
                 ninguno, el de siempre. */}
             <p style={{
-              ...css.lbl, textTransform: 'none', letterSpacing: '0.02em',
+              ...css.lbl, textTransform: 'none', letterSpacing: 0,
               fontSize: 13, lineHeight: 1.5, color: theme.muted, margin: 0,
             }}>
               {message || t('mmode.body')}
@@ -54,7 +54,7 @@ export default function MaintenanceWall({ user, message, onLogin, onLogout }) {
 
             {user && (
               <p style={{
-                ...css.lbl, textTransform: 'none', letterSpacing: '0.02em',
+                ...css.lbl, textTransform: 'none', letterSpacing: 0,
                 fontSize: 12, color: theme.yellow, margin: '18px 0 0',
                 borderLeft: `2px solid ${theme.yellow}`, paddingLeft: 9,
               }}>
@@ -104,7 +104,7 @@ export function MaintenanceBanner({ stacked = false, onGoPanel }) {
       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12,
       flexWrap: 'wrap',
     }}>
-      <span style={{ ...css.lbl, color: theme.yellow, letterSpacing: '0.08em', fontSize: 10.5 }}>
+      <span style={{ ...css.lbl, color: theme.yellow, letterSpacing: 0, fontSize: 10.5 }}>
         {t('mmode.banner')}
       </span>
       <button onClick={onGoPanel} style={css.btnSm(theme.yellow, theme.bg)}>

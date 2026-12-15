@@ -112,7 +112,7 @@ function calcConsumptions(logs) {
 function ConsumptionBadge({ value }) {
   if (value == null) return <span style={{ color: theme.mutedLight, fontSize: 11 }}>—</span>
   const color = value <= 6 ? theme.green : value <= 8 ? theme.accent : value <= 10 ? theme.yellow : theme.red
-  return <span style={css.badge(`${color}20`, color)}>{value} L/100</span>
+  return <span style={css.badge(`${color}20`, color)}>{fmtNum(value, 1)} L/100</span>
 }
 
 function ModeBadge({ mode }) {
@@ -153,20 +153,20 @@ export default function FuelTab({ carId, carKm, fuelLogs, onReload, onToast, onK
   const totalSpent = fuelLogs.reduce((s, l) => s + (l.total_cost || 0), 0)
   const totalLiters = fuelLogs.reduce((s, l) => s + (l.liters || 0), 0)
   const avgPrice = fuelLogs.length > 0
-    ? (fuelLogs.reduce((s, l) => s + (l.price_liter || 0), 0) / fuelLogs.length).toFixed(2)
+    ? (fuelLogs.reduce((s, l) => s + (l.price_liter || 0), 0) / fuelLogs.length)
     : null
 
   return (
     <>
       {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: isMobile ? 8 : 12, marginBottom: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(180px, 1fr))', gap: isMobile ? 8 : 12, marginBottom: 16 }}>
         {avg != null && (
-          <Stat icon={<TrendingDown size={15} />} label={t('fuelt.avgConsum')} value={`${avg} L/100`} color={theme.accent} />
+          <Stat icon={<TrendingDown size={15} />} label={t('fuelt.avgConsum')} value={`${fmtNum(avg, 1)} L/100`} />
         )}
-        <Stat icon={<Fuel size={18} color={theme.accent} />} label={t('fuelt.totalSpent')} value={`${totalSpent.toFixed(0)}€`} />
-        <Stat icon={<Gauge size={18} color={theme.green} />} label={t('fuelt.totalLitres')} value={`${totalLiters.toFixed(0)}L`} color={theme.green} />
+        <Stat icon={<Fuel size={15} />} label={t('fuelt.totalSpent')} value={fmtMoney(totalSpent)} />
+        <Stat icon={<Gauge size={15} />} label={t('fuelt.totalLitres')} value={`${fmtNum(totalLiters)} L`} />
         {avgPrice && (
-          <Stat icon={<Fuel size={18} color={theme.muted} />} label={t('fuelt.avgPrice')} value={`${avgPrice}€`} color={theme.muted} />
+          <Stat icon={<Fuel size={15} />} label={t('fuelt.avgPrice')} value={fmtMoney(avgPrice, 2)} />
         )}
       </div>
 
@@ -196,18 +196,18 @@ export default function FuelTab({ carId, carKm, fuelLogs, onReload, onToast, onK
               }}>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 700 }}>{l.liters}L</span>
-                    <span style={{ color: theme.accent, fontWeight: 600 }}>{l.total_cost?.toFixed(2)}€</span>
+                    <span style={{ fontWeight: 700 }}>{fmtNum(l.liters, 1)} L</span>
+                    <span style={{ color: theme.accent, fontWeight: 600 }}>{fmtMoney(l.total_cost, 2)}</span>
                     <ConsumptionBadge value={perTank[l.id]} />
                   </div>
-                  <div style={{ fontSize: 11, color: theme.muted, marginTop: 3, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <div style={{ fontSize: 12, color: theme.muted, marginTop: 3, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                     <span>{formatDate(l.date)}</span>
                     <span>·</span>
-                    <span>{l.km?.toLocaleString()} km</span>
+                    <span>{fmtNum(l.km)} {t('common.km')}</span>
                     <span>·</span>
-                    <span>{l.price_liter}€/L</span>
+                    <span>{fmtMoney(l.price_liter, 3)}/L</span>
                     {l.driving_mode && <ModeBadge mode={l.driving_mode} />}
-                    {l.full_tank && <span>⛽</span>}
+                    {l.full_tank && <Fuel size={12} />}
                     {l.notes && <span>· {l.notes}</span>}
                   </div>
                 </div>
@@ -232,13 +232,13 @@ export default function FuelTab({ carId, carKm, fuelLogs, onReload, onToast, onK
                 {fuelLogs.map(l => (
                   <tr key={l.id} style={{ borderBottom: `1px solid ${theme.border}` }}>
                     <td style={css.td}>{formatDate(l.date)}</td>
-                    <td style={{ ...css.td, color: theme.muted }}>{l.km?.toLocaleString()}</td>
-                    <td style={{ ...css.td, fontWeight: 600 }}>{l.liters} L</td>
-                    <td style={{ ...css.td, color: theme.muted }}>{l.price_liter}€</td>
-                    <td style={{ ...css.td, fontWeight: 700, color: theme.accent }}>{l.total_cost?.toFixed(2)}€</td>
+                    <td style={{ ...css.td, color: theme.muted }}>{fmtNum(l.km)}</td>
+                    <td style={{ ...css.td, fontWeight: 600 }}>{fmtNum(l.liters, 1)} L</td>
+                    <td style={{ ...css.td, color: theme.muted }}>{fmtMoney(l.price_liter, 3)}</td>
+                    <td style={{ ...css.td, fontWeight: 700, color: theme.accent }}>{fmtMoney(l.total_cost, 2)}</td>
                     <td style={css.td}><ConsumptionBadge value={perTank[l.id]} /></td>
                     <td style={css.td}><ModeBadge mode={l.driving_mode} /></td>
-                    <td style={css.td}>{l.full_tank ? '⛽' : ''}</td>
+                    <td style={css.td}>{l.full_tank && <Fuel size={14} color={theme.mutedLight} />}</td>
                     <td style={css.td}>
                       <button onClick={() => handleDelete(l.id)} style={css.btnSm(theme.redSoft, theme.red)}>
                         <Trash2 size={12} />

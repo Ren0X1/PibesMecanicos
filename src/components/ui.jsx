@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, createContext, useContext } from 'react'
+import { createPortal } from 'react-dom'
 import { CheckCircle, Clock, AlertTriangle, X } from 'lucide-react'
 import { AnimatePresence, animate } from 'motion/react'
 import * as m from 'motion/react-m'
@@ -157,7 +158,11 @@ export function Modal({ open, onClose, title, children }) {
      desde el 97 % (en el móvil, desde abajo como una hoja). Al irse
      tarda dos tercios: lo que se va no se hace esperar. */
   const salida = { duration: 0.17, ease: MOTION.ease.exit }
-  return (
+  /* En un portal, fuera de la página: las pantallas entran con un
+     transform, y dentro de algo transformado «position: fixed» deja
+     de medirse contra la ventana. El formulario salía por debajo de
+     la pantalla, tapado por la barra del móvil. */
+  return createPortal(
     <AnimatePresence>
       {open && (
         <m.div key="pm-modal" style={{ ...css.overlay, ...(isMobile ? { alignItems: 'flex-end', padding: 0 } : {}) }}
@@ -186,7 +191,8 @@ export function Modal({ open, onClose, title, children }) {
           </m.div>
         </m.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   )
 }
 
@@ -210,7 +216,7 @@ export function Stat({ icon, label, value, sub, color }) {
     }}>
       <div style={{ ...css.lbl, display: 'flex', alignItems: 'center', gap: 6 }}>
         {icon}
-        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+        <span style={{ minWidth: 0, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{label}</span>
       </div>
       <div style={{
         ...css.num, fontSize: 22, fontWeight: 600, marginTop: 6,
@@ -267,7 +273,7 @@ export function Toast({ message, type = 'success', onClose }) {
       padding: '11px 14px', display: 'flex', alignItems: 'center', gap: 12,
     }}>
       <span style={{ fontSize: 13, color: theme.text, flex: 1 }}>{message}</span>
-      <button onClick={onClose} style={{ background: 'none', border: 'none', color: theme.muted, cursor: 'pointer', display: 'flex' }}>
+      <button onClick={onClose} aria-label={t('common.close')} style={{ background: 'none', border: 'none', color: theme.muted, cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
         <X size={14} />
       </button>
     </m.div>

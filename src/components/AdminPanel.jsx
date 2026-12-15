@@ -203,25 +203,25 @@ export default function AdminPanel({ user, onToast, onMaintenanceChange, initial
           display: 'flex',
           flexDirection: two ? 'column' : 'row',
           gap: 4, marginBottom: two ? 0 : 20,
-          background: theme.bg, padding: 4,
+          background: theme.bg, padding: two ? 4 : 0, overflowX: two ? 'visible' : 'auto', scrollbarWidth: 'none',
           ...(two ? { position: 'sticky', top: `calc(68px + var(--pm-banner, 0px))` } : null),
         }}>
           {tabs.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)} style={{
               display: 'flex', alignItems: 'center', gap: mob ? 4 : 5,
-              flex: two ? 'none' : 1,
+              flex: 'none',
               justifyContent: two ? 'flex-start' : 'center', minWidth: 0,
               background: tab === t.id ? theme.card : 'transparent', color: tab === t.id ? theme.text : theme.muted,
               border: tab === t.id ? `1px solid ${theme.border}` : '1px solid transparent',
-              padding: mob ? '8px 4px' : '10px 12px', cursor: 'pointer', fontWeight: 600,
-              fontSize: mob ? 12 : 13, fontFamily: 'inherit', whiteSpace: 'nowrap',
+              padding: mob ? '9px 11px' : '10px 12px', cursor: 'pointer', fontWeight: 500,
+              fontSize: mob ? 13.5 : 13, fontFamily: 'inherit', whiteSpace: 'nowrap',
               textAlign: 'left',
             }}>
               {t.icon}
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: two ? 1 : 'none' }}>{t.label}</span>
               {t.badge && (
                 <span style={{
-                  background: theme.red, color: theme.card, minWidth: 17, height: 17,
+                  background: theme.red, color: theme.card, minWidth: 17, height: 17, borderRadius: 9,
                   padding: '0 5px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                   fontSize: 10, fontWeight: 800, flexShrink: 0,
                 }}>{t.badge}</span>
@@ -246,7 +246,7 @@ export default function AdminPanel({ user, onToast, onMaintenanceChange, initial
             </div>
 
             <p style={{
-              ...css.lbl, textTransform: 'none', letterSpacing: '0.02em',
+              ...css.lbl, textTransform: 'none', letterSpacing: 0,
               fontSize: 12.5, lineHeight: 1.5, color: theme.muted, margin: '0 0 18px',
             }}>{t('mmode.help')}</p>
 
@@ -293,7 +293,7 @@ export default function AdminPanel({ user, onToast, onMaintenanceChange, initial
             </div>
 
             <p style={{
-              ...css.lbl, textTransform: 'none', letterSpacing: '0.02em',
+              ...css.lbl, textTransform: 'none', letterSpacing: 0,
               fontSize: 12.5, lineHeight: 1.5, color: theme.muted, margin: '0 0 12px',
             }}>{t('keep.help', { n: keep.everyHours })}</p>
 
@@ -307,7 +307,7 @@ export default function AdminPanel({ user, onToast, onMaintenanceChange, initial
               return (
                 <p style={{
                   ...css.lbl, color: parado ? theme.yellow : theme.green,
-                  margin: '0 0 14px', letterSpacing: '0.08em',
+                  margin: '0 0 14px', letterSpacing: 0,
                   borderLeft: `2px solid ${parado ? theme.yellow : theme.green}`, paddingLeft: 9,
                 }}>
                   {keep.lastPingAt
@@ -319,7 +319,7 @@ export default function AdminPanel({ user, onToast, onMaintenanceChange, initial
             })()}
 
             <p style={{
-              ...css.lbl, textTransform: 'none', letterSpacing: '0.02em',
+              ...css.lbl, textTransform: 'none', letterSpacing: 0,
               fontSize: 11.5, lineHeight: 1.5, color: theme.mutedLight, margin: '0 0 16px',
             }}>{t('keep.note')}</p>
 
@@ -524,7 +524,7 @@ export default function AdminPanel({ user, onToast, onMaintenanceChange, initial
         {tab === 'stats' && (
           <>
             {/* Summary stats */}
-            <div style={{ display: 'grid', gridTemplateColumns: mob ? '1fr 1fr' : 'repeat(4, 1fr)', gap: mob ? 8 : 12, marginBottom: 20 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: mob ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(180px, 1fr))', gap: mob ? 8 : 12, marginBottom: 20 }}>
               <Stat icon={<Users size={18} color={theme.accent} />} label={t('adm.users')} value={users.length} />
               <Stat icon={<Car size={18} color={theme.accent} />} label={t('common.vehicles')} value={allCars.length} />
               <Stat icon={<ShieldCheck size={18} color={theme.green} />} label="Mant. OK" value={stats.ok} color={theme.green} />

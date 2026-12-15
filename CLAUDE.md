@@ -49,9 +49,14 @@ src/
     useTouch.js     useIsTouch / useCanSwipe / useMediaQuery
     prefs.js        idioma, tema y acento del perfil
     snooze.js       ocultar un aviso diez días
+    abrirCoche.js   pedir la ficha de un vehículo desde fuera del garaje
   components/
     TwoColumn.jsx   la maqueta de dos columnas y sus piezas
     AreaChart.jsx   LA gráfica: no hay otra
+    Nav.jsx         barra lateral (PC), cabecera y barra de abajo (móvil)
+    Dashboard.jsx   el garaje
+    NotificationCenter.jsx  el panel de notificaciones
+    Motion.jsx      las piezas de animación
     CarDetail.jsx   la ficha: mantenimientos, ejes, trabajos, recambios
     MaintenanceWall.jsx  la web apagada, y la tira del administrador
     ...
@@ -98,6 +103,26 @@ Leer `theme.accent` devuelve el color de ahora mismo. Un objeto de
 estilo declarado a nivel de módulo congela el tema con el que
 arrancó la página. Usa funciones o *getters*. Está explicado en
 STYLE.md, punto 1, y es el fallo que más veces ha vuelto.
+
+Y ojo con los nombres: `theme.accent` es la **tinta** de la interfaz
+(negro o blanco); el color que elige el usuario es `theme.data`.
+
+### 3 bis. Los días se cuentan con `diasHasta()`
+
+Está en `constants.js` y cuenta días de calendario. Cada pantalla
+restaba a su manera contra la hora de ahora y salía un día de menos:
+la misma ITV decía 17 días en la ficha y 18 en los recordatorios, y
+lo que tocaba mañana ya figuraba como vencido.
+
+### 3 ter. Lo que flota va en un portal
+
+`Modal` y las notificaciones cuelgan de `body`. En un test, búscalos
+en `document.body`, no en el contenedor. El porqué está en STYLE.md,
+punto 5.
+
+Para abrir un vehículo desde fuera del garaje, `pedirCoche(id)`: si
+el garaje no está en pantalla, lo recoge al montarse. Lo vigila
+`test/notificaciones.test.jsx`.
 
 ### 4. Todo string pasa por el diccionario
 
@@ -245,7 +270,7 @@ solo aparecía al pintar el componente.
 
 De ahí salieron las dos herramientas que hay:
 
-**Los tests** (`npm test`, 188). Montan cada pantalla de verdad,
+**Los tests** (`npm test`, 195). Montan cada pantalla de verdad,
 en los seis idiomas, en los dos temas y —en `wide.test.jsx`— con
 `matchMedia` diciendo que sí, que es la única forma de probar la
 mitad ancha del código.
@@ -260,6 +285,7 @@ para sacarle una captura sin pasar por el acceso:
 /preview.html?screens=stats&hover=0.4&click=Statistics&probe=1
 ```
 
+- `theme=light|dark` elige el tema.
 - `screens=<nombre>` monta solo esa pantalla (`garage`, `car`, `moto`,
   `stats`, `reminders`, `workshops`, `groups`, `expense`, `admin`,
   `mmode`). `moto` es la ficha de la MT-07: es donde se comprueba
@@ -280,7 +306,9 @@ chrome --headless=new --disable-gpu --hide-scrollbars \
 
 Ojo: en Windows la ventana **no baja de 500 px de ancho**. Pedir
 390 da una página de 500 recortada, y parece que se desborda
-cuando no. Para móvil, captura a 500.
+cuando no. Para móvil de verdad hay
+que emular la pantalla con DevTools (`setDeviceMetricsOverride`): a
+500 no se ven los textos que se salen a 390.
 
 ---
 

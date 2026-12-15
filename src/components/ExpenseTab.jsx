@@ -16,7 +16,7 @@ export default function ExpenseTab({ maintenance, fuelLogs, jobs = [], vehicleTy
     for (let i = 11; i >= 0; i--) {
       const d = new Date(year, now.getMonth() - i, 1)
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-      const label = d.toLocaleDateString(undefined, { month: 'short' }).replace('.', '')
+      const label = fmtMonth(d).replace('.', '')
       months[key] = { name: label, maint: 0, fuel: 0 }
     }
 
@@ -83,17 +83,16 @@ export default function ExpenseTab({ maintenance, fuelLogs, jobs = [], vehicleTy
   return (
     <div>
       {/* Summary stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(5, 1fr)', gap: isMobile ? 8 : 12, marginBottom: 20 }}>
-        <Stat icon={<Euro size={18} />} label={t('exp.totalSpent')} value={`${grandTotal.toFixed(0)}€`} />
-        <Stat icon={<Euro size={18} />} label={t('common.maintenance')} value={`${totalMaint.toFixed(0)}€`} />
-        <Stat icon={<Euro size={18} />} label={t('common.fuel')} value={`${totalFuel.toFixed(0)}€`} />
-        <Stat icon={<TrendingUp size={18} color={theme.muted} />} label={t('exp.thisYear')} value={`${thisYear.toFixed(0)}€`} color={theme.muted} />
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(150px, 1fr))', gap: isMobile ? 8 : 12, marginBottom: 20 }}>
+        <Stat icon={<Euro size={15} />} label={t('exp.totalSpent')} value={fmtMoney(grandTotal)} />
+        <Stat icon={<Euro size={15} />} label={t('common.maintenance')} value={fmtMoney(totalMaint)} />
+        <Stat icon={<Euro size={15} />} label={t('common.fuel')} value={fmtMoney(totalFuel)} />
+        <Stat icon={<TrendingUp size={15} />} label={t('exp.thisYear')} value={fmtMoney(thisYear)} />
         {/* Por kilómetro salía «0,00 €» en cuanto el coche tenía
             kilómetros: con dos decimales no cabe nada. Cada 100 km
             se lee y se compara. */}
-        <Stat icon={<Gauge size={18} color={theme.red} />} label={t('stats.costPer100')}
-          value={currentKm > 0 && grandTotal > 0 ? fmtMoney((grandTotal / currentKm) * 100, 2) : '—'}
-          color={theme.red} />
+        <Stat icon={<Gauge size={15} />} label={t('stats.costPer100')}
+          value={currentKm > 0 && grandTotal > 0 ? fmtMoney((grandTotal / currentKm) * 100, 2) : '—'} />
       </div>
 
       {/* Monthly bar chart */}
@@ -138,7 +137,7 @@ export default function ExpenseTab({ maintenance, fuelLogs, jobs = [], vehicleTy
                       orden es el que manda, así que va el puesto. */}
                   <span style={{ ...css.num, fontSize: 11, color: theme.mutedLight, width: 16, flexShrink: 0 }}>{i + 1}</span>
                   <span style={{ flex: 1, color: theme.text }}>{c.name}</span>
-                  <span style={{ fontWeight: 700, color: theme.white }}>{c.value}€</span>
+                  <span style={{ fontWeight: 700, color: theme.white }}>{fmtMoney(c.value)}</span>
                   <span style={{ color: theme.muted, fontSize: 11, width: 40, textAlign: 'right' }}>
                     {grandTotal > 0 ? ((c.value / grandTotal) * 100).toFixed(0) : 0}%
                   </span>

@@ -145,7 +145,7 @@ export default function Login({ onLogin, sinDemo = false }) {
 
           {error && (
             <p style={{
-              ...css.lbl, color: theme.red, letterSpacing: '0.06em',
+              ...css.lbl, color: theme.red, letterSpacing: 0,
               textTransform: 'none', fontSize: 11.5, margin: '0 0 12px',
               borderLeft: `2px solid ${theme.red}`, paddingLeft: 9,
             }}>{error}</p>
@@ -174,7 +174,7 @@ export default function Login({ onLogin, sinDemo = false }) {
           {!hasSupabaseConfig && (
             <p style={{
               ...css.lbl, color: theme.yellow, textTransform: 'none',
-              letterSpacing: '0.02em', fontSize: 11.5, marginTop: 14,
+              letterSpacing: 0, fontSize: 11.5, marginTop: 14,
               borderLeft: `2px solid ${theme.yellow}`, paddingLeft: 9,
             }}>
               {t('login.noDb')}
@@ -186,7 +186,7 @@ export default function Login({ onLogin, sinDemo = false }) {
         {!sinDemo && (
         <div style={{ borderTop: `1px solid ${theme.border}`, marginTop: 26, paddingTop: 18 }}>
           <p style={{
-            ...css.lbl, textTransform: 'none', letterSpacing: '0.02em',
+            ...css.lbl, textTransform: 'none', letterSpacing: 0,
             fontSize: 12.5, color: theme.muted, marginBottom: 12,
             textAlign: 'center',
           }}>

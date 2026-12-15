@@ -1,6 +1,6 @@
 import { t } from './i18n.js'
 import ExcelJS from 'exceljs'
-import { getMaintStatus, formatDate, getMaintenanceForVehicle, driveLabel, maintName, hasSides, hasSideData, SIDES, sideLabel } from './constants.js'
+import { getMaintStatus, formatDate, getMaintenanceForVehicle, driveLabel, maintName, hasSides, hasSideData, SIDES, sideLabel, diasHasta } from './constants.js'
 
 // ─── Color palette (ARGB hex) ───
 const C = {
@@ -178,7 +178,7 @@ export async function exportCarExcel({ car, maintenance, kmLogs, fuelLogs, parts
     if (latestItv.result === 'negativa') itvLabel = t('rep.itvFailed')
     else if (latestItv.result === 'desfavorable' && !latestItv.resolved) itvLabel = t('rep.itvPending')
     else if (latestItv.expiry_date) {
-      const days = Math.floor((new Date(latestItv.expiry_date) - new Date()) / 86400000)
+      const days = diasHasta(latestItv.expiry_date)
       if (days < 0) itvLabel = t('rep.itvExpiredCaps', { n: Math.abs(days) })
       else if (days <= 30) itvLabel = t('rep.expiresIn', { n: days })
       else itvLabel = t('rep.validUntil', { date: formatDate(latestItv.expiry_date) })

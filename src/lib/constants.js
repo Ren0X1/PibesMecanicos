@@ -193,6 +193,18 @@ export const transLabel = (v) => t(`trans.${v}`)
 export const DRIVE_MODES = ['ciudad', 'mixto', 'carretera']
 export const driveLabel = (v) => t(`drive.${v}`)
 
+/* Días de calendario hasta una fecha: hoy 0, mañana 1, ayer -1.
+   Cada pantalla restaba a su manera contra la hora de ahora, y salía
+   un día de menos: lo que tocaba mañana ya figuraba como vencido, y
+   la misma ITV decía 17 días en un sitio y 18 en otro. */
+export function diasHasta(iso) {
+  if (!iso) return null
+  const [a, m, d] = String(iso).slice(0, 10).split('-').map(Number)
+  const n = Math.round((Date.UTC(a, m - 1, d) - hoyUTC()) / 86400000)
+  return Number.isNaN(n) ? null : n
+}
+const hoyUTC = () => { const h = new Date(); return Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) }
+
 export function getMaintStatus(maint, currentKm) {
   if (!maint) return null
   /* Un próximo en cero no es «vencido hace doscientos mil»: es que
@@ -203,8 +215,7 @@ export function getMaintStatus(maint, currentKm) {
   const hasDate = maint.next_date && maint.next_date !== ''
   let daysLeft = null
   if (hasDate) {
-    const nextDate = new Date(maint.next_date)
-    daysLeft = Math.floor((nextDate - new Date()) / 86400000)
+    daysLeft = diasHasta(maint.next_date)
   }
   // Sin kilómetros y sin fecha no hay nada que pueda vencer.
   if (!hasKm && daysLeft === null) return 'ok'
@@ -241,7 +252,7 @@ export function maintProgress(m, currentKm) {
   const hasKm = Number(m.next_km) > 0
   const kmLeft = hasKm ? Number(m.next_km) - Number(currentKm || 0) : null
   const hasDate = Boolean(m.next_date)
-  const daysLeft = hasDate ? Math.floor((new Date(m.next_date) - new Date()) / 86400000) : null
+  const daysLeft = hasDate ? diasHasta(m.next_date) : null
 
   const usos = []
   if (hasKm && m.last_km != null && Number(m.next_km) > Number(m.last_km)) {

@@ -87,7 +87,10 @@ export function t(key, vars) {
 
 export function fmtNum(n, decimals = 0) {
   if (n == null || isNaN(n)) return '—'
+  /* «always»: el español no separa los millares de cuatro cifras
+     (1250) y sí los de cinco (12.500), y en una columna bailaba. */
   return Number(n).toLocaleString(getLocale(), {
+    useGrouping: 'always',
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   })
@@ -96,7 +99,7 @@ export function fmtNum(n, decimals = 0) {
 export function fmtMoney(n, decimals = 0) {
   if (n == null || isNaN(n)) return '—'
   return Number(n).toLocaleString(getLocale(), {
-    style: 'currency', currency: 'EUR',
+    style: 'currency', currency: 'EUR', useGrouping: 'always',
     minimumFractionDigits: decimals, maximumFractionDigits: decimals,
   })
 }

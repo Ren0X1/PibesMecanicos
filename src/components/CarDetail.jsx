@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import { theme, css, MOTION } from '../lib/theme.js'
 import * as m from 'motion/react-m'
-import { Roll, Crece, Pliega } from './Motion.jsx'
+import { Roll, Crece, Pliega, quieto } from './Motion.jsx'
 import { useIsMobile } from '../lib/useIsMobile.js'
 import {
   updateCar, getMaintenanceRecords, upsertMaintenanceRecord,
@@ -19,7 +19,7 @@ import {
   MAINT_TYPES, FUEL_TYPES, TRANS_TYPES, VEHICLE_TYPES, getMaintStatus, formatDate,
   getMaintenanceForVehicle, fuelLabel, transLabel,
   maintName, maintDefKm, maintDefMonths, hasSides, hasSideData, worstOf, worstSide,
-  SIDES, sideLabel, sideShort, nextFrom, byUrgency, healthScore,
+  SIDES, sideLabel, sideShort, nextFrom, byUrgency, healthScore, diasHasta,
 } from '../lib/constants.js'
 import { Modal, Field, Loader, ResponsiveGrid2, DateInput, NumInput, useConfirm, Gauge } from './ui.jsx'
 import { MaintIcon } from '../lib/maintIcons.jsx'
@@ -41,8 +41,16 @@ const today = new Date().toISOString().split('T')[0]
    una a otra en vez de saltar (layoutId). En el móvil la fila se
    desliza de lado. */
 function TabBar({ tabs, active, onChange, isMobile }) {
+  /* La elegida siempre a la vista: en el móvil no caben todas, y al
+     cambiar deslizando se quedaba fuera de la pantalla. */
+  const fila = useRef(null)
+  useEffect(() => {
+    const f = fila.current, b = f?.querySelector('[aria-selected="true"]')
+    if (b) f.scrollTo?.({ left: b.offsetLeft - (f.clientWidth - b.offsetWidth) / 2, behavior: quieto() ? 'auto' : 'smooth' })
+  }, [active])
   return (
-    <div role="tablist" style={{
+    <div ref={fila} role="tablist" style={{
+      position: 'relative',
       display: 'flex', gap: 2, borderBottom: `1px solid ${theme.border}`,
       marginBottom: 14, overflowX: 'auto', scrollbarWidth: 'none',
     }}>
@@ -135,7 +143,7 @@ function quedaDe(record, status, progress) {
   const { kmLeft, daysLeft } = progress || {}
   if (kmLeft != null) {
     if (kmLeft <= 0) {
-      return { main: t('maint.overBy', { km: fmtNum(-kmLeft) }), sub: t('maint.dueAt', { km: fmtNum(record.next_km) }), color }
+      return { main: `${kmLeft < 0 ? '−' : ''}${fmtNum(Math.abs(kmLeft))} ${t('common.km')}`, sub: t('maint.dueAt', { km: fmtNum(record.next_km) }), color }
     }
     /* Quedan km pero la fecha ya pasó: manda la fecha. */
     if (daysLeft != null && daysLeft <= 0) {
@@ -455,7 +463,7 @@ function Cifras({ grupos, car, itvRecords, maintenance, fuelLogs, jobs, mob }) {
   const q = primero ? quedaDe(primero.record, primero.status, primero.progress) : null
 
   const itv = itvRecords?.[0] || null
-  const dias = itv?.expiry_date ? Math.floor((new Date(itv.expiry_date) - new Date()) / 86400000) : null
+  const dias = diasHasta(itv?.expiry_date)
 
   /* Lo gastado en los últimos 365 días: taller, trabajos y combustible. */
   const hace = Date.now() - 365 * 86400000
@@ -466,7 +474,9 @@ function Cifras({ grupos, car, itvRecords, maintenance, fuelLogs, jobs, mob }) {
 
   const celda = { padding: mob ? '14px 16px' : '16px 20px', minWidth: 0 }
   const cifra = { ...css.num, fontSize: mob ? 21 : 27, fontWeight: 500, lineHeight: 1.15, marginTop: 4, color: theme.white, whiteSpace: 'nowrap' }
-  const nota = { ...css.lbl, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
+  /* La nota baja a otra línea en vez de cortarse: lo que se perdía
+     era justo el dato («tocaba a …»). */
+  const nota = { ...css.lbl, marginTop: 3, lineHeight: 1.35 }
   const sep = (i) => (mob
     ? { borderLeft: i % 2 ? `1px solid ${theme.border}` : 'none', borderTop: i > 1 ? `1px solid ${theme.border}` : 'none' }
     : { borderLeft: i ? `1px solid ${theme.border}` : 'none' })
@@ -487,8 +497,8 @@ function Cifras({ grupos, car, itvRecords, maintenance, fuelLogs, jobs, mob }) {
       </div>
       <div style={{ ...celda, ...sep(2) }}>
         <div style={css.lbl}>{t('itv.short')}</div>
-        <div style={{ ...cifra, color: dias === null ? theme.mutedLight : dias <= 0 ? theme.red : dias <= 30 ? theme.yellow : theme.white }}>
-          {dias === null ? '—' : dias <= 0 ? t('dash.itvExpired') : <Roll text={t('itv.days', { n: dias })} delay={0.16} />}
+        <div style={{ ...cifra, color: dias === null ? theme.mutedLight : dias < 0 ? theme.red : dias <= 30 ? theme.yellow : theme.white }}>
+          {dias === null ? '—' : dias < 0 ? t('dash.itvExpired') : <Roll text={t('itv.days', { n: dias })} delay={0.16} />}
         </div>
         {itv?.expiry_date && <div style={nota}>{t('itv.expiresOn', { date: formatDate(itv.expiry_date) })}</div>}
       </div>
@@ -508,7 +518,20 @@ function Cifras({ grupos, car, itvRecords, maintenance, fuelLogs, jobs, mob }) {
    lo siguiente, en el color de los datos. Las etiquetas se reparten
    arriba y abajo, y la que no cabe se queda en punto. Responde de un
    vistazo a «¿qué me toca y cuándo?». */
+const anchoTexto = txt => [...txt].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e80 ? 12.5 : 6.7), 0)
+
 function Carretera({ grupos, car, mob }) {
+  /* El ancho real de la regla: las etiquetas se reparten midiendo en
+     píxeles, no en tanto por ciento. */
+  const [regla, setRegla] = useState(null)
+  const [ancho, setAncho] = useState(mob ? 310 : 1000)
+  useEffect(() => {
+    if (!regla || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => { if (e.contentRect.width) setAncho(e.contentRect.width) })
+    ro.observe(regla)
+    return () => ro.disconnect()
+  }, [regla])
+
   const km = Number(car.current_km || 0)
   const items = [...grupos.overdue, ...grupos.warn, ...grupos.ok].filter(x => Number(x.record.next_km) > 0)
   if (!items.length) return null
@@ -526,69 +549,88 @@ function Carretera({ grupos, car, mob }) {
   const desde = atras.length ? Math.min(...atras.map(x => Number(x.record.next_km))) : km
   const hasta = delante.length ? delante[delante.length - 1].km : km + 5000
   const tramo = Math.max(hasta - desde, 5000)
-  /* Si hay algo atrás, más margen a la izquierda: su etiqueta va
-     hacia ese lado y tiene que caber dentro de la tarjeta. */
+  /* Si hay algo atrás, más margen a la izquierda para su etiqueta. */
   const K0 = desde - tramo * (atras.length && !mob ? 0.2 : 0.1), K1 = hasta + tramo * 0.06
-  const pos = k => ((k - K0) / (K1 - K0)) * 100
+  const px = k => ((k - K0) / (K1 - K0)) * ancho
 
-  /* Marcas de la regla: un paso redondo que deje de 3 a 6 marcas. */
+  /* Marcas de la regla: un paso redondo, y solo las que caben enteras. */
   const paso = [1000, 2000, 5000, 10000, 20000, 25000, 50000, 100000].find(p => (K1 - K0) / p <= (mob ? 3 : 6)) || 100000
   const marcas = []
-  for (let k = Math.ceil(K0 / paso) * paso; k <= K1; k += paso) marcas.push(k)
+  for (let k = Math.ceil(K0 / paso) * paso; k <= K1; k += paso) if (px(k) > 26 && px(k) < ancho - 26) marcas.push(k)
 
-  /* Etiquetas: arriba y abajo por turnos; si no cabe, solo el punto. */
-  const hueco = mob ? 30 : 13
-  const ultima = { arriba: -100, abajo: -100 }
-  const puntos = []
-  if (atras.length) {
-    const kAt = Math.max(...atras.map(x => Number(x.record.next_km)))
-    const nombres = atras.map(nombre)
-    const texto = mob ? t('car.roadBehind', { names: nombres.length }) : t('car.roadBehind', { names: nombres.slice(0, 2).join(' · ') + (nombres.length > 2 ? ` +${nombres.length - 2}` : '') })
-    puntos.push({ key: 'atras', x: pos(kAt), color: theme.red, texto, lado: 'abajo', izq: true, tinta: theme.red })
-    ultima.abajo = pos(kAt) + 100   // ya ocupada hacia la izquierda
-    atras.forEach((x, i) => i && puntos.push({ key: 'a' + i, x: pos(Number(x.record.next_km)), color: theme.red }))
+  /* Cada etiqueta busca sitio: arriba o abajo, hacia la derecha o
+     hacia la izquierda de su punto, y en su versión larga o en la
+     corta. Nunca se sale de la tarjeta ni pisa a otra; la que no
+     cabe de ninguna manera se queda en punto. */
+  const hoy = px(km)
+  const ocupado = { arriba: [[hoy - 4, hoy - 3]], abajo: [] }
+  const etiquetas = []
+  const colocar = (key, x, textos, color, { lados = ['arriba', 'abajo'], izq = false, fuerte = false } = {}) => {
+    for (const texto of textos) {
+      const w = anchoTexto(texto)
+      for (const lado of lados) {
+        const der = lado === 'arriba' && x >= hoy ? Math.max(x - 2, hoy + 8) : x - 2
+        const sitios = [der, x + 6 - w]
+        for (const x0 of izq ? sitios.reverse() : sitios) {
+          if (x0 < -2 || x0 + w > ancho + 2) continue
+          if (ocupado[lado].some(([a, b]) => x0 < b + 10 && x0 + w > a - 10)) continue
+          ocupado[lado].push([x0, x0 + w])
+          etiquetas.push({ key, x0, lado, texto, color, fuerte })
+          return
+        }
+      }
+    }
   }
-  delante.forEach((d, i) => {
-    const x = pos(d.km)
-    const lado = i % 2 === 0 ? 'arriba' : 'abajo'
-    const libre = lado === 'abajo' && ultima.abajo > 100 ? x - (ultima.abajo - 100) > 2 : x - ultima[lado] > hueco
-    const texto = d.nombres[0] + (d.nombres.length > 1 ? (mob ? ` +${d.nombres.length - 1}` : ` · ${d.nombres.slice(1).join(' · ')}`) : '')
-      + (i === 0 ? ` · ${fmtNum(d.km - km)} ${t('common.km')}` : '')
-    const cabe = libre && (!mob || puntos.filter(p => p.texto).length < 4)
-    puntos.push({ key: 'd' + d.km, x, color: i === 0 ? theme.data : theme.white, texto: cabe ? texto : null, lado, tinta: i === 0 ? theme.data : theme.muted, fuerte: i === 0 })
-    if (cabe) ultima[lado] = x
-  })
+  const corto = n => n[0] + (n.length > 1 ? ` +${n.length - 1}` : '')
+  if (atras.length) {
+    const n = atras.map(nombre)
+    const x = px(Math.max(...atras.map(a => Number(a.record.next_km))))
+    colocar('atras', x, [n.join(' · '), corto(n), n.length].map(names => t('car.roadBehind', { names })), theme.red, { lados: ['abajo'], izq: true })
+  }
+  const [siguiente, ...resto] = delante
+  if (siguiente) {
+    const falta = ` · ${fmtNum(siguiente.km - km)} ${t('common.km')}`
+    colocar('sig', px(siguiente.km), [siguiente.nombres.join(' · ') + falta, corto(siguiente.nombres) + falta, corto(siguiente.nombres)], theme.data, { fuerte: true })
+  }
+  /* La última antes que las de en medio: es la que dice hasta dónde
+     llega la regla. */
+  const turnos = resto.length > 1 ? [resto[resto.length - 1], ...resto.slice(0, -1)] : resto
+  turnos.forEach((d, i) => colocar(d.km, px(d.km), [d.nombres.join(' · '), corto(d.nombres)], theme.muted,
+    { lados: i % 2 ? ['abajo', 'arriba'] : ['arriba', 'abajo'] }))
 
+  const puntos = [
+    ...atras.map((x, i) => ({ key: 'a' + i, km: Number(x.record.next_km), color: theme.red })),
+    ...delante.map((d, i) => ({ key: d.km, km: d.km, color: i === 0 ? theme.data : theme.white })),
+  ]
   const Y = 66
   return (
     <div style={{ ...css.card, padding: mob ? '14px 16px 6px' : '18px 20px 8px', marginBottom: 12 }}>
       <h3 style={css.h3}>{t('car.road')}</h3>
       <div style={{ ...css.lbl, marginTop: 2 }}>{t('car.roadSub')}</div>
-      <div style={{ position: 'relative', height: 132, marginTop: 6 }} aria-hidden="true">
+      <div ref={setRegla} style={{ position: 'relative', height: 132, marginTop: 6 }} aria-hidden="true">
         <div style={{ position: 'absolute', left: 0, right: 0, top: Y, height: 1, background: theme.rule }} />
         {marcas.map(k => (
-          <div key={k} style={{ position: 'absolute', left: `${pos(k)}%`, top: Y, width: 1, height: 6, background: theme.rule }}>
+          <div key={k} style={{ position: 'absolute', left: px(k), top: Y, width: 1, height: 6, background: theme.rule }}>
             <span style={{ ...css.num, position: 'absolute', top: 44, left: -40, width: 80, textAlign: 'center', fontSize: 11.5, color: theme.mutedLight }}>{fmtNum(k)}</span>
           </div>
         ))}
         <m.div initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, ease: MOTION.ease.expo }}
-          style={{ position: 'absolute', left: `${pos(km)}%`, top: 20, height: 60, width: 2, borderRadius: 1, background: theme.data, transformOrigin: 'bottom' }}>
-          <b style={{ ...css.num, position: 'absolute', top: -18, left: 6, whiteSpace: 'nowrap', fontSize: 12, fontWeight: 500, color: theme.data }}>
+          style={{ position: 'absolute', left: hoy, top: 20, height: 57, width: 2, borderRadius: 1, background: theme.data, transformOrigin: 'bottom' }}>
+          <b style={{ ...css.num, position: 'absolute', top: -18, whiteSpace: 'nowrap', fontSize: 12, fontWeight: 500, color: theme.data,
+            ...(hoy > ancho * 0.6 ? { right: 6 } : { left: 6 }) }}>
             {t('car.roadToday', { km: fmtNum(km) })}
           </b>
         </m.div>
         {puntos.map((p, i) => (
           <m.div key={p.key} initial={{ scale: 0 }} animate={{ scale: 1 }}
             transition={{ duration: 0.45, delay: 0.2 + i * 0.05, ease: MOTION.ease.expo }}
-            style={{ position: 'absolute', left: `${p.x}%`, top: Y - 4, width: 9, height: 9, marginLeft: -4, borderRadius: '50%', background: p.color }}>
-            {p.texto && (
-              <span style={{
-                position: 'absolute', whiteSpace: 'nowrap', fontSize: 12, color: p.tinta, fontWeight: p.fuerte ? 500 : 400,
-                ...(p.lado === 'arriba' ? { bottom: 14 } : { top: 16 }),
-                ...(p.izq ? { right: -2 } : { left: -2 }),
-              }}>{p.texto}</span>
-            )}
-          </m.div>
+            style={{ position: 'absolute', left: px(p.km) - 4, top: Y - 4, width: 9, height: 9, borderRadius: '50%', background: p.color }} />
+        ))}
+        {etiquetas.map(e => (
+          <span key={e.key} style={{
+            position: 'absolute', left: e.x0, top: e.lado === 'arriba' ? Y - 26 : Y + 12, whiteSpace: 'nowrap',
+            fontSize: 12, lineHeight: '17px', color: e.color, fontWeight: e.fuerte ? 500 : 400,
+          }}>{e.texto}</span>
         ))}
       </div>
     </div>
@@ -758,7 +800,7 @@ export function MaintModal({ open, onClose, onSave, onDelete, typeId, existing, 
               <SideLines record={existing} color={colorEstado(getMaintStatus(existing, currentKm))} />
             </div>
           )}
-          <p style={{ ...css.lbl, color: theme.mutedLight, marginTop: -6, marginBottom: 14, letterSpacing: '0.08em', textTransform: 'none', fontSize: 10.5 }}>
+          <p style={{ ...css.lbl, color: theme.mutedLight, marginTop: -6, marginBottom: 14, letterSpacing: 0, textTransform: 'none', fontSize: 10.5 }}>
             {scope ? t('side.hint') : t('side.untouched')}
           </p>
         </>
@@ -797,7 +839,7 @@ export function MaintModal({ open, onClose, onSave, onDelete, typeId, existing, 
           lado: delante y detrás pueden ser medidas distintas. */}
       <Field label={t('part.linked')}>
         {parts.length === 0 ? (
-          <p style={{ ...css.lbl, color: theme.mutedLight, textTransform: 'none', letterSpacing: '0.04em', fontSize: 11 }}>
+          <p style={{ ...css.lbl, color: theme.mutedLight, textTransform: 'none', letterSpacing: 0, fontSize: 11 }}>
             {t('part.noneToLink')}
           </p>
         ) : (
@@ -1009,7 +1051,7 @@ function JobFormModal({ open, onClose, onSave, initial, carKm, workshops = [], p
       </ResponsiveGrid2>
       <Field label={t('part.linked')}>
         {parts.length === 0 ? (
-          <p style={{ ...css.lbl, color: theme.mutedLight, textTransform: 'none', letterSpacing: '0.04em', fontSize: 11 }}>
+          <p style={{ ...css.lbl, color: theme.mutedLight, textTransform: 'none', letterSpacing: 0, fontSize: 11 }}>
             {t('part.noneToLink')}
           </p>
         ) : (
@@ -1183,7 +1225,7 @@ function PartsTab({ carId, parts, maintenance = [], jobs = [], vehicleType, onAd
                       {p.url && <a href={p.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} style={{ color: blue, fontSize: 12, display: 'flex', alignItems: 'center', gap: 3 }}><ExternalLink size={11} /> {t('common.link')}</a>}
                     </div>
                     {usos.length > 0 && (
-                      <div style={{ ...css.lbl, marginTop: 5, textTransform: 'none', letterSpacing: '0.04em', fontSize: 11, color: theme.muted }}>
+                      <div style={{ ...css.lbl, marginTop: 5, textTransform: 'none', letterSpacing: 0, fontSize: 11, color: theme.muted }}>
                         {t('part.usedIn')}: {usos.join(' · ')}
                       </div>
                     )}
@@ -1355,13 +1397,13 @@ export default function CarDetail({ car: initialCar, onBack, onCarUpdated, onToa
 
   const pendingTodos = todos.filter(t => !t.completed).length
   const detailTabs = [
-    { id: 'maint', icon: <Wrench size={14} />, label: mob ? t('car.tabMaintShort') : t('car.tabMaint') },
+    { id: 'maint', icon: <Wrench size={14} />, label: t('car.tabMaint') },
     { id: 'todos', icon: <CheckSquare size={14} />, label: t('car.tabTodos'), badge: pendingTodos > 0 ? pendingTodos : null },
     { id: 'parts', icon: <Package size={14} />, label: t('car.tabParts') },
     { id: 'jobs', icon: <Hammer size={14} />, label: t('job.tab') },
-    { id: 'fuel', icon: <Fuel size={14} />, label: mob ? t('car.tabFuelShort') : t('car.tabFuel') },
+    { id: 'fuel', icon: <Fuel size={14} />, label: t('car.tabFuel') },
     { id: 'expenses', icon: <Euro size={14} />, label: t('car.tabExpenses') },
-    { id: 'km', icon: <TrendingUp size={14} />, label: mob ? t('car.tabKmShort') : t('car.tabKm') },
+    { id: 'km', icon: <TrendingUp size={14} />, label: t('car.tabKm') },
   ]
 
   const tabIndex = Math.max(0, detailTabs.findIndex(t => t.id === activeTab))
@@ -1372,7 +1414,7 @@ export default function CarDetail({ car: initialCar, onBack, onCarUpdated, onToa
   const acciones = (
   <div style={{ display: 'flex', gap: 8, alignSelf: mob ? 'stretch' : 'flex-start' }}>
     <button onClick={() => setShowKmModal(true)} style={{ ...css.btn(), flex: mob ? 1 : 'none', justifyContent: 'center' }}>
-      <TrendingUp size={14} /> {mob ? t('car.tabKmShort') : t('car.logKm')}
+      <TrendingUp size={14} /> {t('car.logKm')}
     </button>
     <div style={{ position: 'relative' }}>
       <button onClick={() => setShowExportMenu(!showExportMenu)}
@@ -1386,7 +1428,7 @@ export default function CarDetail({ car: initialCar, onBack, onCarUpdated, onToa
           <div style={{
             position: 'absolute', top: '100%', right: 0, marginTop: 6,
             background: theme.card, border: `1px solid ${theme.border}`,
-            boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+            borderRadius: 8, boxShadow: '0 12px 40px rgba(0,0,0,0.18)',
             zIndex: 51, minWidth: 180, overflow: 'hidden',
           }}>
             <button onClick={() => {
@@ -1458,7 +1500,6 @@ export default function CarDetail({ car: initialCar, onBack, onCarUpdated, onToa
                   <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: theme.muted }}>
                     {car.vehicle_type === 'moto' ? <Bike size={13} /> : <Car size={13} />} {VEHICLE_TYPES.find(v => v.value === (car.vehicle_type || 'coche'))?.label}
                   </span>
-                  {mob && <span style={{ ...css.num, display: 'flex', alignItems: 'center', color: theme.white }}>{fmtNum(car.current_km)} {t('common.km')}</span>}
                   <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: theme.muted }}><Calendar size={13} /> {car.year}</span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: theme.muted }}><Settings size={13} /> {transLabel(car.transmission)}</span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: theme.muted }}><Fuel size={13} /> {fuelLabel(car.fuel)}</span>
@@ -1591,7 +1632,7 @@ export default function CarDetail({ car: initialCar, onBack, onCarUpdated, onToa
                     {kmLogs.map(l => (
                       <tr key={l.id} style={{ borderBottom: `1px solid ${theme.border}` }}>
                         <td style={{ ...css.td, fontSize: mob ? 12 : 13 }}>{formatDate(l.date)}</td>
-                        <td style={{ ...css.td, fontWeight: 700 }}>{l.km.toLocaleString()} km</td>
+                        <td style={{ ...css.td, fontWeight: 700 }}>{fmtNum(l.km)} {t('common.km')}</td>
                         <td style={{ ...css.td, color: theme.muted, fontSize: mob ? 12 : 13 }}>{l.notes || '—'}</td>
                         <td style={css.td}>
                           <button onClick={() => handleDeleteKm(l.id)} style={css.btnSm(theme.redSoft, theme.red)}><Trash2 size={12} /></button>

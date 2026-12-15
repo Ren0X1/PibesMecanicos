@@ -36,8 +36,7 @@ export default function SwipeHint() {
       style={{
         position: 'fixed', zIndex: 500, left: 14, right: 14,
         bottom: 'calc(env(safe-area-inset-bottom, 0) + 84px)',
-        background: theme.card, border: `1px solid ${theme.rule}`,
-        borderLeft: `3px solid ${theme.accent}`,
+        background: theme.card, border: `1px solid ${theme.border}`, borderRadius: 8,
         padding: '11px 14px', display: 'flex', alignItems: 'center', gap: 11,
         animation: 'hintIn .28s ease-out',
       }}
